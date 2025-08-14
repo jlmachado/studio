@@ -27,10 +27,11 @@ export function login(email: string, password_input: string): User {
   throw new Error("Credenciais inválidas. Por favor, tente novamente.");
 }
 
-export function updateUserBalance(userId: string, newBalance: number): User {
+export function updateUserBalance(userId: string, newBalance: number): User | null {
     const userIndex = users.findIndex(u => u.id === userId);
     if (userIndex === -1) {
-        throw new Error("Usuário não encontrado.");
+        console.error("Usuário não encontrado para atualização de saldo.");
+        return null;
     }
     users[userIndex].balance = newBalance;
     

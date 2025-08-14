@@ -89,54 +89,38 @@ function NewBetForm() {
             case 'grupo':
                 return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= (betType === 'grupo' ? 25 : 99);
             case 'terno_de_grupo':
-                 const ternoGroups = trimmedValue.split(',').map(n => n.trim());
+                 const ternoGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                  return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
             case 'duque_de_grupo':
             case 'passe_vai_vem':
-                const duqueGroups = trimmedValue.split(',').map(n => n.trim());
+                const duqueGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                 return duqueGroups.length === 2 && duqueGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
             case 'duque_de_dezena':
-                const duqueDezenas = trimmedValue.split(',').map(n => n.trim());
+                const duqueDezenas = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                 return duqueDezenas.length === 2 && duqueDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
             case 'terno_de_dezena':
-                const ternoDezenas = trimmedValue.split(',').map(n => n.trim());
+                const ternoDezenas = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                 return ternoDezenas.length === 3 && ternoDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
             default:
                 return false; // Unknown bet type
         }
     }, []);
     
-    const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
+     const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value.replace(/[^0-9,]/g, ' ');
         setInputValue(value);
 
         const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
         if (!selectedBetTypeInfo) return;
 
-        // Auto-submit for fixed-length bet types
-        const requiredLength = {
-            'milhar': 4,
-            'milhar_e_centena': 4,
-            'centena': 3,
-            'dezena': 2,
-            'grupo': 2
-        }[betType];
-
-        if (requiredLength && value.length === requiredLength) {
-             if (validateSingleBetNumber(betType, value)) {
-                if (!numbers.includes(value.trim())) {
-                    setNumbers([...numbers, value.trim()]);
-                }
-                setInputValue('');
-            } else {
-                 toast({
-                    title: "Formato de Aposta Inválido",
-                    description: `O número "${value}" não é válido para o tipo de aposta "${selectedBetTypeInfo.label}".`,
-                    variant: "destructive"
-                });
+        if (validateSingleBetNumber(betType, value)) {
+            if (!numbers.includes(value.trim())) {
+                setNumbers([...numbers, value.trim()]);
             }
+            setInputValue('');
         }
-    }, [betType, numbers, validateSingleBetNumber, toast]);
+    }, [betType, numbers, validateSingleBetNumber]);
+
 
     const handleNumberInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && inputValue.trim() !== '') {
@@ -204,7 +188,6 @@ function NewBetForm() {
         return;
     }
     
-    // Validation is now done on input, but we can double-check here if needed.
     for (const line of numbers) {
         if (!validateSingleBetNumber(betType, line)) {
             toast({
@@ -238,7 +221,7 @@ function NewBetForm() {
                     contestTime: contest.time,
                     betType: selectedBetTypeInfo.label,
                     prizeRange,
-                    numbers: numberLine.trim(),
+                    numbers: numberLine.trim().replace(/\s+/g, ','),
                     amount: betAmountPerLine,
                 };
                 betsToSave.push(newBetData);
@@ -249,8 +232,11 @@ function NewBetForm() {
         
         const newBalance = currentBalance - totalBetAmount;
         const updatedUser = updateUserBalance(user.id, newBalance);
-        sessionStorage.setItem('user', JSON.stringify(updatedUser));
-        setUser(updatedUser);
+        if (updatedUser) {
+          sessionStorage.setItem('user', JSON.stringify(updatedUser));
+          setUser(updatedUser);
+        }
+
 
         toast({
           title: "Aposta Realizada com Sucesso!",
@@ -389,7 +375,7 @@ function NewBetForm() {
                         />
                     </div>
                 </div>
-                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente para tipos de aposta com comprimento fixo (ex: milhar). Pressione Enter para outros tipos.</p>
+                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente. Para apostas com múltiplos números (ex: terno), separe por vírgula ou espaço.</p>
             </div>
             
             <div className="space-y-2">
