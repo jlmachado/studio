@@ -1,20 +1,6 @@
 
 import { cn } from "@/lib/utils";
 
-// Using a simple SVG for the deer icon as requested for custom iconography
-const DeerIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-        <path d="M12 12c-2.5 0-5-2.5-5-5s2.5-5 5-5 5 2.5 5 5-2.5 5-5 5z"/>
-        <path d="M19 14c-1.5 0-3 1-3 3v2h-8v-2c0-2-1.5-3-3-3"/>
-        <path d="M6 10v4"/>
-        <path d="M18 10v4"/>
-        <path d="M12 12v10"/>
-        <path d="M12 2v2"/>
-        <path d="M6 4.5c0-1.5 1-2.5 2.5-2.5"/>
-        <path d="M18 4.5c0-1.5-1-2.5-2.5-2.5"/>
-    </svg>
-)
-
 export function Logo({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2 text-primary", className)}>
