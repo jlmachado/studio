@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -30,9 +30,11 @@ export function DischargeModal({ currentThreshold, onThresholdUpdate }: Discharg
     const [threshold, setThreshold] = useState<number | string>(currentThreshold);
     
     // Sync state when dialog opens
-    useState(() => {
-        setThreshold(currentThreshold);
-    });
+    useEffect(() => {
+        if(isOpen) {
+            setThreshold(currentThreshold);
+        }
+    }, [isOpen, currentThreshold]);
 
     const handleSave = () => {
         const numericThreshold = Number(threshold);
