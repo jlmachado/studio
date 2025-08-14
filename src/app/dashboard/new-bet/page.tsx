@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,7 +73,7 @@ function NewBetForm() {
     setSelectedContests(newSelection);
   };
   
-    const validateSingleBetNumber = (betType: string, numberValue: string): boolean => {
+    const validateSingleBetNumber = useCallback((betType: string, numberValue: string): boolean => {
         const trimmedValue = numberValue.trim();
         if (trimmedValue === '') return false;
 
@@ -87,7 +87,7 @@ function NewBetForm() {
                 return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 3;
             case 'dezena':
             case 'grupo':
-                return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 2;
+                return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= (betType === 'grupo' ? 25 : 99);
             case 'terno_de_grupo':
                  const ternoGroups = trimmedValue.split(',').map(n => n.trim());
                  return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
@@ -104,8 +104,40 @@ function NewBetForm() {
             default:
                 return false; // Unknown bet type
         }
-    }
+    }, []);
     
+    const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setInputValue(value);
+
+        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+        if (!selectedBetTypeInfo) return;
+
+        // Auto-submit for fixed-length bet types
+        const requiredLength = {
+            'milhar': 4,
+            'milhar_e_centena': 4,
+            'centena': 3,
+            'dezena': 2,
+            'grupo': 2
+        }[betType];
+
+        if (requiredLength && value.length === requiredLength) {
+             if (validateSingleBetNumber(betType, value)) {
+                if (!numbers.includes(value.trim())) {
+                    setNumbers([...numbers, value.trim()]);
+                }
+                setInputValue('');
+            } else {
+                 toast({
+                    title: "Formato de Aposta Inválido",
+                    description: `O número "${value}" não é válido para o tipo de aposta "${selectedBetTypeInfo.label}".`,
+                    variant: "destructive"
+                });
+            }
+        }
+    }, [betType, numbers, validateSingleBetNumber, toast]);
+
     const handleNumberInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && inputValue.trim() !== '') {
             e.preventDefault();
@@ -120,7 +152,9 @@ function NewBetForm() {
             }
 
             if (validateSingleBetNumber(betType, inputValue)) {
-                setNumbers([...numbers, inputValue.trim()]);
+                if (!numbers.includes(inputValue.trim())) {
+                    setNumbers([...numbers, inputValue.trim()]);
+                }
                 setInputValue('');
             } else {
                  toast({
@@ -346,16 +380,16 @@ function NewBetForm() {
                         <Input 
                             id="numbers"
                             type="text"
-                            placeholder={betType ? "Digite o número e aperte Enter" : "Selecione um tipo de aposta"}
+                            placeholder={betType ? "Digite o número..." : "Selecione um tipo de aposta"}
                             value={inputValue}
-                            onChange={e => setInputValue(e.target.value)}
+                            onChange={handleNumberInputChange}
                             onKeyDown={handleNumberInputKeyDown}
                             disabled={!betType}
                             className="flex-1 bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto"
                         />
                     </div>
                 </div>
-                 <p className="text-xs text-muted-foreground">Pressione Enter para adicionar um jogo. O valor será multiplicado por cada jogo.</p>
+                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente para tipos de aposta com comprimento fixo (ex: milhar). Pressione Enter para outros tipos.</p>
             </div>
             
             <div className="space-y-2">
