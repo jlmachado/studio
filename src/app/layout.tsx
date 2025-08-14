@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Alegreya } from 'next/font/google';
 import './globals.css';
@@ -10,7 +11,7 @@ const alegreya = Alegreya({
 });
 
 export const metadata: Metadata = {
-  title: 'Animal Fortune',
+  title: 'Bet Loteria',
   description: 'Jogo do Bicho Online',
 };
 

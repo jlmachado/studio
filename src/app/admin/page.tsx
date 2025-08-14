@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Shield } from "lucide-react";
 
@@ -15,7 +16,7 @@ export default function AdminPage() {
             <span>Bem-vindo, Administrador</span>
           </CardTitle>
           <CardDescription>
-            Este é o hub central para gerenciar a aplicação Animal Fortune.
+            Este é o hub central para gerenciar a aplicação Bet Loteria.
           </CardDescription>
         </CardHeader>
         <CardContent>

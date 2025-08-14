@@ -40,7 +40,7 @@ export default function SignupPage() {
             <Logo />
           </Link>
           <CardTitle className="font-headline text-4xl text-primary">Crie uma Conta</CardTitle>
-          <CardDescription>Junte-se ao Animal Fortune e comece a jogar.</CardDescription>
+          <CardDescription>Junte-se ao Bet Loteria e comece a jogar.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
