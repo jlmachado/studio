@@ -81,16 +81,16 @@ function findGroup(number: string): AnimalGroup {
 }
 
 export const betTypes = [
-    { value: 'milhar', label: 'Milhar' },
-    { value: 'milhar_e_centena', label: 'Milhar e Centena' },
-    { value: 'centena', label: 'Centena' },
-    { value: 'dezena', label: 'Dezena' },
-    { value: 'grupo', label: 'Grupo' },
-    { value: 'terno_de_grupo', label: 'Terno de Grupo' },
-    { value: 'duque_de_grupo', label: 'Duque de Grupo' },
-    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV)' },
-    { value: 'duque_de_dezena', label: 'Duque de Dezena' },
-    { value: 'terno_de_dezena', label: 'Terno de Dezena' },
+    { value: 'milhar', label: 'Milhar (5.000)' },
+    { value: 'milhar_e_centena', label: 'Milhar e Centena (3.000)' },
+    { value: 'centena', label: 'Centena (600)' },
+    { value: 'dezena', label: 'Dezena (70)' },
+    { value: 'grupo', label: 'Grupo (18)' },
+    { value: 'terno_de_grupo', label: 'Terno de Grupo (2.000)' },
+    { value: 'duque_de_grupo', label: 'Duque de Grupo (150)' },
+    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)' },
+    { value: 'duque_de_dezena', label: 'Duque de Dezena (200)' },
+    { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)' },
 ]
 
 export const results: Result[] = [
