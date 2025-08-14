@@ -86,21 +86,22 @@ function NewBetForm() {
             case 'centena':
                 return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 3;
             case 'dezena':
+                 return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 2;
             case 'grupo':
-                return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= (betType === 'grupo' ? 25 : 99);
+                return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= 25;
             case 'terno_de_grupo':
-                 const ternoGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
+                 const ternoGroups = trimmedValue.split(/[\s,]+/).filter(Boolean);
                  return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
             case 'duque_de_grupo':
             case 'passe_seco':
             case 'passe_vai_vem':
-                const duqueGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
+                const duqueGroups = trimmedValue.split(/[\s,]+/).filter(Boolean);
                 return duqueGroups.length === 2 && duqueGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
             case 'duque_de_dezena':
-                const duqueDezenas = trimmedValue.split(/[\s,]+/).map(n => n.trim());
+                const duqueDezenas = trimmedValue.split(/[\s,]+/).filter(Boolean);
                 return duqueDezenas.length === 2 && duqueDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
             case 'terno_de_dezena':
-                const ternoDezenas = trimmedValue.split(/[\s,]+/).map(n => n.trim());
+                const ternoDezenas = trimmedValue.split(/[\s,]+/).filter(Boolean);
                 return ternoDezenas.length === 3 && ternoDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
             default:
                 return false; // Unknown bet type
@@ -108,7 +109,7 @@ function NewBetForm() {
     }, []);
     
      const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value.replace(/[^0-9,]/g, ' ');
+        const value = e.target.value;
         setInputValue(value);
 
         const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
@@ -135,16 +136,18 @@ function NewBetForm() {
                 });
                 return;
             }
+            
+            const sanitizedValue = inputValue.trim().replace(/[\s,]+/g, ' ');
 
-            if (validateSingleBetNumber(betType, inputValue)) {
-                if (!numbers.includes(inputValue.trim())) {
-                    setNumbers([...numbers, inputValue.trim()]);
+            if (validateSingleBetNumber(betType, sanitizedValue)) {
+                if (!numbers.includes(sanitizedValue)) {
+                    setNumbers([...numbers, sanitizedValue]);
                 }
                 setInputValue('');
             } else {
                  toast({
                     title: "Formato de Aposta Inválido",
-                    description: `O número "${inputValue}" não é válido para o tipo de aposta "${selectedBetTypeInfo.label}".`,
+                    description: `A aposta "${inputValue}" não é válida para o tipo "${selectedBetTypeInfo.label}".`,
                     variant: "destructive"
                 });
             }
@@ -200,7 +203,10 @@ function NewBetForm() {
         }
     }
 
-    const totalBetAmount = betAmountPerLine * numbers.length * selectedContests.size;
+    const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
+    const amountPerBet = betAmountPerLine / prizeRangeCount;
+
+    const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
     const currentBalance = user.balance ?? 0;
 
     if (currentBalance < totalBetAmount) {
@@ -223,7 +229,7 @@ function NewBetForm() {
                     betType: selectedBetTypeInfo.label,
                     prizeRange,
                     numbers: numberLine.trim().replace(/\s+/g, ','),
-                    amount: betAmountPerLine,
+                    amount: amountPerBet,
                 };
                 betsToSave.push(newBetData);
             });
@@ -254,7 +260,9 @@ function NewBetForm() {
   };
   
   const numberLinesCount = numbers.length;
-  const totalAmount = (parseFloat(amount) || 0) * (numberLinesCount || 0) * selectedContests.size;
+  const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
+  const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
+  const totalAmount = amountPerBet * (numberLinesCount || 0) * selectedContests.size;
 
 
   return (
@@ -367,7 +375,7 @@ function NewBetForm() {
                         <Input 
                             id="numbers"
                             type="text"
-                            placeholder={betType ? "Digite o número..." : "Selecione um tipo de aposta"}
+                            placeholder={betType ? "Digite a aposta..." : "Selecione um tipo de aposta"}
                             value={inputValue}
                             onChange={handleNumberInputChange}
                             onKeyDown={handleNumberInputKeyDown}
@@ -376,14 +384,15 @@ function NewBetForm() {
                         />
                     </div>
                 </div>
-                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente. Para apostas com múltiplos números (ex: terno), separe por vírgula ou espaço.</p>
+                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente. Para apostas com múltiplos números (ex: terno), separe por espaço.</p>
             </div>
             
             <div className="space-y-2">
-                <Label htmlFor="amount">Valor por Jogo (R$)</Label>
+                <Label htmlFor="amount">Valor da Aposta (R$)</Label>
                 <input id="amount" type="number" placeholder="1,00" step="0.01" min="0.01" value={amount} onChange={e => setAmount(e.target.value)} required 
                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
                 />
+                 {prizeRangeCount > 1 && <p className="text-xs text-muted-foreground">O valor será dividido entre os {prizeRangeCount} prêmios selecionados (R$ {amountPerBet.toFixed(2)} por prêmio).</p>}
             </div>
 
             {selectedContests.size > 0 && amount && (
@@ -392,7 +401,7 @@ function NewBetForm() {
                     <AlertTitle className="text-primary">Resumo da Aposta</AlertTitle>
                     <AlertDescription className="font-bold text-lg">
                        {numberLinesCount > 0 ? `${numberLinesCount} jogo(s) x ` : ''}
-                       {selectedContests.size} concurso(s) x R$ {(parseFloat(amount) || 0).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
+                       {selectedContests.size} concurso(s) x R$ {amountPerBet.toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
                     </AlertDescription>
                 </Alert>
             )}
@@ -414,3 +423,5 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
+
+    
