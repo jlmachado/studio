@@ -4,37 +4,13 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput, Edit, SendToBack } from "lucide-react";
-import { users, updateUserBalance } from "@/lib/auth";
-import { getAllBets, cancelBet as cancelBetInData, extractions, getDischargeThreshold, setDischargeThreshold, getDischargedBets } from "@/lib/data";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy } from "lucide-react";
+import { users } from "@/lib/auth";
+import { getAllBets, extractions, getDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DischargeModal } from "./components/DischargeModal";
 
 
 const StatCard = ({ title, value, icon: Icon, description, href }: { title: string, value: string, icon: React.ElementType, description?: string, href?: string }) => {
@@ -58,125 +34,28 @@ const StatCard = ({ title, value, icon: Icon, description, href }: { title: stri
     return cardContent;
 };
 
-function DischargeModal() {
-    const { toast } = useToast();
-    const [isOpen, setIsOpen] = useState(false);
-    const [threshold, setThreshold] = useState<number | string>('');
-
-    useEffect(() => {
-        if (isOpen) {
-            const currentThreshold = getDischargeThreshold();
-            setThreshold(currentThreshold);
-        }
-    }, [isOpen]);
-
-    const handleSave = () => {
-        const numericThreshold = Number(threshold);
-        if (isNaN(numericThreshold) || numericThreshold <= 0) {
-            toast({
-                title: "Valor Inválido",
-                description: "Por favor, insira um valor numérico positivo.",
-                variant: "destructive"
-            });
-            return;
-        }
-        setDischargeThreshold(numericThreshold);
-        toast({
-            title: "Limite de Descarga Atualizado",
-            description: `O novo limite para prêmios é de ${numericThreshold.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`,
-        });
-        setIsOpen(false);
-    };
-
-    return (
-         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
-                <Button variant="outline">
-                    <FileOutput className="mr-2 h-4 w-4" />
-                    Descarga
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                    <DialogTitle>Configurar Descarga de Apostas</DialogTitle>
-                    <DialogDescription>
-                        Defina o valor máximo do prêmio que a banca cobrirá. Apostas com prêmios potenciais acima deste valor serão descarregadas.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="threshold" className="text-right">
-                            Valor (R$)
-                        </Label>
-                        <Input
-                            id="threshold"
-                            type="number"
-                            value={threshold}
-                            onChange={(e) => setThreshold(e.target.value)}
-                            className="col-span-3"
-                            placeholder="Ex: 1000"
-                        />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button type="button" onClick={handleSave}>Salvar Alterações</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    )
-}
-
 
 export default function AdminPage() {
-    const { toast } = useToast();
     const [allBets, setAllBets] = useState<Bet[]>([]);
-    const [allUsers, setAllUsers] = useState<User[]>(users);
+    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [dischargeThreshold, setDischargeThreshold] = useState(0);
     
     const refreshData = () => {
          setAllBets(getAllBets());
          setAllUsers([...users.filter(u => u.role !== 'discharge')]);
+         setDischargeThreshold(getDischargeThreshold());
     }
 
     useEffect(() => {
         refreshData();
     }, []);
 
-    const handleCancelBet = (betId: string) => {
-        try {
-            const updatedBet = cancelBetInData(betId);
-            if (updatedBet) {
-                toast({
-                    title: "Aposta Cancelada!",
-                    description: `A aposta ${betId} foi cancelada com sucesso.`,
-                    variant: "default",
-                });
-                refreshData(); 
-            } else {
-                 toast({
-                    title: "Erro",
-                    description: "Não foi possível cancelar a aposta.",
-                    variant: "destructive",
-                });
-            }
-        } catch (error: any) {
-             toast({
-                title: "Erro",
-                description: error.message || "Ocorreu um erro ao cancelar a aposta.",
-                variant: "destructive",
-            });
-        }
-    };
-
     const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
     const totalUsers = allUsers.length;
     const totalCambistas = allUsers.filter(u => u.role === 'admin').length; 
     const totalDischargedAmount = getDischargedBets().reduce((acc, bet) => acc + bet.amount, 0);
 
-    // Mock data for other stats
     const bankBalance = 50000; 
-    const totalDeposits = 15000;
-    const totalWithdrawals = 5000;
-
 
   return (
     <div className="flex flex-col gap-8">
@@ -190,7 +69,7 @@ export default function AdminPage() {
                 <span>Visão Geral do Sistema</span>
             </div>
         </div>
-        <DischargeModal />
+        <DischargeModal currentThreshold={dischargeThreshold} onThresholdUpdate={refreshData} />
       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -211,120 +90,66 @@ export default function AdminPage() {
                 value={totalDischargedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={SendToBack}
                 description="Soma das apostas descarregadas"
-                href="/descarga"
+                href="/admin/discharge"
             />
             <StatCard 
                 title="Usuários Ativos"
                 value={String(totalUsers)}
                 icon={Users}
                  description="Total de contas registradas"
+                 href="/admin/users"
             />
             
        </div>
 
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+         <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ListTodo />
+                <span>Loterias e Concursos</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">
+                   Gerencie as loterias disponíveis, seus concursos, horários e tipos de aposta.
+                </p>
+                <Link href="/admin/lotteries" className="mt-4 inline-block text-primary font-semibold hover:underline">
+                    Ir para Loterias
+                </Link>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy />
+                <span>Resultados e Premiação</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">
+                   Cadastre os resultados dos sorteios e processe os pagamentos dos ganhadores automaticamente.
+                </p>
+                 <Link href="/admin/results" className="mt-4 inline-block text-primary font-semibold hover:underline">
+                    Ir para Resultados
+                </Link>
+            </CardContent>
+          </Card>
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users />
-            <span>Gerenciamento de Usuários</span>
-          </CardTitle>
-          <CardDescription>
-            Visualize e edite os usuários cadastrados no sistema.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Função</TableHead>
-                <TableHead className="text-right">Saldo</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-semibold">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.role === 'admin' ? "default" : "secondary"}>
-                      {user.role === 'admin' ? 'Admin' : 'Usuário'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="outline" size="sm">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Editar
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      
-       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ListTodo />
-            <span>Loterias e Concursos</span>
-          </CardTitle>
-          <CardDescription>
-            Gerencie as loterias disponíveis no sistema.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <div className="flex justify-end mb-4">
-                 <Button asChild>
-                    <Link href="/admin/create-lottery">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Criar Nova Loteria
-                    </Link>
-                </Button>
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+                <History />
+                <span>Últimas 5 Apostas</span>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome da Loteria</TableHead>
-                  <TableHead>Quantidade de Concursos</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {extractions.map((lottery) => (
-                  <TableRow key={lottery.id}>
-                    <TableCell className="font-semibold">{lottery.name}</TableCell>
-                    <TableCell>{lottery.contests.length} concursos</TableCell>
-                    <TableCell className="text-right">
-                       <Button asChild variant="outline" size="sm">
-                            <Link href={`/admin/create-lottery?id=${lottery.id}`}>
-                                <Pencil className="mr-2 h-4 w-4"/>
-                                Editar
-                            </Link>
-                        </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-        </CardContent>
-      </Card>
-
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <History />
-            <span>Histórico Geral de Apostas</span>
+             <Link href="/admin/bets" className="text-sm text-primary font-semibold hover:underline">
+                Ver Todas
+            </Link>
           </CardTitle>
           <CardDescription>
-            Visualize e gerencie todas as apostas realizadas no sistema.
+            Visualize as apostas mais recentes realizadas no sistema.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -333,98 +158,36 @@ export default function AdminPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Usuário</TableHead>
-                  <TableHead>Poule</TableHead>
-                  <TableHead>Data</TableHead>
                   <TableHead>Concurso</TableHead>
                   <TableHead>Aposta</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
-                  <TableHead className="text-center">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {allBets.map((bet) => {
+                {allBets.slice(0, 5).map((bet) => {
                     const betUser = users.find(u => u.id === bet.userId);
-                    const isCancelled = bet.status === 'cancelled';
-                    const isDischarged = bet.status === 'discharged';
-                    const isActionable = bet.status === 'active' || bet.status === 'discharged';
-
-                    const getStatusBadge = () => {
-                        if (isCancelled) {
-                            return <Badge variant={"destructive"} className="flex items-center gap-1 w-fit"><Ban className="h-3 w-3"/><span>Cancelada</span></Badge>
-                        }
-                        if (isDischarged) {
-                           return <Badge variant={"secondary"} className="flex items-center gap-1 w-fit bg-orange-500 text-white"><AlertTriangle className="h-3 w-3"/><span>Descarregada</span></Badge>
-                        }
-                        return <Badge variant={"default"} className="flex items-center gap-1 w-fit"><CheckCircle className="h-3 w-3"/><span>Ativa</span></Badge>
-                    }
-
                     return (
-                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50 bg-destructive/10", isDischarged && "bg-orange-500/10")}>
+                        <TableRow key={bet.id}>
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{betUser?.name || 'Usuário Deletado'}</span>
-                                    <span className="text-xs">{betUser?.email}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell className="font-mono text-xs">
-                                <Badge variant={isCancelled ? "secondary" : "outline"}>{bet.pouleId}</Badge>
-                            </TableCell>
-                            <TableCell>
-                                <div className="flex items-center gap-2">
-                                    <Calendar className="h-4 w-4"/>
-                                    <span>{new Intl.DateTimeFormat('pt-BR').format(bet.createdAt)}</span>
+                                    <span className="text-xs text-muted-foreground">{betUser?.email}</span>
                                 </div>
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.extractionName} - {bet.contestName}</span>
-                                    <span className="text-sm flex items-center gap-1">
-                                        <Clock className="h-3 w-3"/>
-                                        {bet.contestTime}
-                                    </span>
+                                    <span className="font-semibold">{bet.extractionName}</span>
+                                    <span className="text-sm">{bet.contestName} ({bet.contestTime})</span>
                                 </div>
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{bet.betType}</span>
-                                    <div className="flex items-center gap-2">
-                                        <Hash className="h-3 w-3"/> 
-                                        <span>{bet.numbers}</span>
-                                        <Tag className="h-3 w-3"/>
-                                        <span>{bet.prizeRange}º Prêmio</span>
-                                    </div>
+                                    <span className="text-sm">{bet.numbers}</span>
                                 </div>
                             </TableCell>
-                             <TableCell>
-                                {getStatusBadge()}
-                             </TableCell>
-                            <TableCell className={cn("text-right font-bold", bet.status === 'active' && "text-primary")}>
-                                <div className="flex items-center justify-end gap-1">
-                                    <CircleDollarSign className="h-4 w-4" />
-                                    <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                                </div>
-                            </TableCell>
-                             <TableCell className="text-center">
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                     <Button variant="destructive" size="sm" disabled={!isActionable}>Cancelar</Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Confirmar Cancelamento</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        Tem certeza que deseja cancelar esta aposta? Esta ação não pode ser desfeita. {bet.status !== 'discharged' && `O valor de R$ ${bet.amount.toFixed(2)} será estornado para o saldo do usuário ${betUser?.name}.`}
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Voltar</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleCancelBet(bet.id)}>
-                                        Confirmar
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
+                            <TableCell className="text-right font-bold text-primary">
+                                {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                             </TableCell>
                         </TableRow>
                     )
@@ -440,5 +203,4 @@ export default function AdminPage() {
       </Card>
     </div>
   );
-
-    
+}
