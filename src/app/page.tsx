@@ -66,11 +66,11 @@ export default function HomePage() {
                 </div>
               </div>
               <img
-                src="https://placehold.co/600x400.png"
+                src="https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b.png"
                 width="600"
                 height="400"
-                alt="Hero"
-                data-ai-hint="luck animals"
+                alt="Leão segurando um celular com o logo da Bet Loteria"
+                data-ai-hint="lion holding phone"
                 className="mx-auto aspect-[3/2] overflow-hidden rounded-xl object-cover sm:w-full"
               />
             </div>
