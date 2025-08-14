@@ -9,26 +9,35 @@ import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } fro
  * @param password The user's password.
  * @returns The user object if login is successful, otherwise null.
  */
-export async function login(email: string, password_input: string): Promise<User> {
+export async function login(email: string, password_input: string): Promise<Omit<User, 'password'>> {
     const usersRef = collection(db, "users");
     const q = query(usersRef, where("email", "==", email));
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-        throw new Error("Credenciais inválidas. Por favor, tente novamente.");
-    }
     
-    const userDoc = querySnapshot.docs[0];
-    const user = userDoc.data() as User;
-    user.id = userDoc.id;
+    try {
+        const querySnapshot = await getDocs(q);
 
-    if (user && user.password === password_input) {
+        if (querySnapshot.empty) {
+            throw new Error("Nenhum usuário encontrado com este e-mail.");
+        }
+        
+        const userDoc = querySnapshot.docs[0];
+        const user = userDoc.data() as User;
+        user.id = userDoc.id;
+
+        if (user.password !== password_input) {
+            throw new Error("Senha incorreta. Por favor, tente novamente.");
+        }
+
         // Return a copy of the user object without the password
         const { password, ...userWithoutPassword } = user;
         return userWithoutPassword;
+
+    } catch (error: any) {
+        console.error("Firebase login error:", error);
+        throw new Error(error.message || "Ocorreu um erro durante o login. Por favor, tente mais tarde.");
     }
-    throw new Error("Credenciais inválidas. Por favor, tente novamente.");
 }
+
 
 export async function signup(name: string, email: string, password_input: string): Promise<User> {
     const usersRef = collection(db, "users");
