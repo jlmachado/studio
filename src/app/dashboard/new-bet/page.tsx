@@ -150,7 +150,7 @@ function NewBetForm() {
                     <Wallet className="h-4 w-4" />
                     <AlertTitle>Seu Saldo Atual</AlertTitle>
                     <AlertDescription className="font-bold text-xl text-primary">
-                        {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                        {user.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </AlertDescription>
                 </Alert>
             )}
