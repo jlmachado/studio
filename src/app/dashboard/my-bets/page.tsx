@@ -4,15 +4,19 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getBetsByUserId } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MyBetsPage() {
   const [user, setUser] = useState<User | null>(null);
   const [bets, setBets] = useState<Bet[]>([]);
+  const { toast } = useToast();
 
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
@@ -33,6 +37,41 @@ export default function MyBetsPage() {
         default:
           return <Badge variant={"default"} className="flex items-center gap-1 w-fit"><CheckCircle className="h-3 w-3"/><span>Ativa</span></Badge>
       }
+    }
+    
+    const generateBetText = (bet: Bet) => {
+        const createdAt = bet.createdAt as Date;
+        return `
+*BET-LOTERIA - Comprovante de Aposta*
+---------------------------------
+*Poule:* ${bet.pouleId}
+*Data:* ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(createdAt)}
+*Loteria:* ${bet.extractionName}
+*Concurso:* ${bet.contestName} (${bet.contestTime})
+---------------------------------
+*Tipo de Aposta:* ${bet.betType}
+*Prêmio(s):* ${bet.prizeRange}º
+*Número(s):* ${bet.numbers}
+*Valor Apostado:* ${bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+---------------------------------
+Boa Sorte!
+        `.trim().replace(/ /g, ' ').replace(/\n/g, '%0A');
+    }
+
+    const handlePrint = (bet: Bet) => {
+        const betText = generateBetText(bet).replace(/%0A/g, '\n').replace(/\*/g, '');
+        const printWindow = window.open('', '_blank');
+        printWindow?.document.write(`<pre>${betText}</pre>`);
+        printWindow?.document.close();
+        printWindow?.focus();
+        printWindow?.print();
+        printWindow?.close();
+    }
+    
+    const handleShare = (bet: Bet) => {
+        const betText = generateBetText(bet);
+        const whatsappUrl = `https://wa.me/?text=${betText}`;
+        window.open(whatsappUrl, '_blank');
     }
 
 
@@ -63,6 +102,9 @@ export default function MyBetsPage() {
                   <TableHead>Aposta</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
+                   {(user?.role === 'admin' || user?.role === 'cambista') && (
+                        <TableHead className="text-center">Ações</TableHead>
+                   )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,6 +151,27 @@ export default function MyBetsPage() {
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </TableCell>
+                            {(user?.role === 'admin' || user?.role === 'cambista') && (
+                                <TableCell className="text-center">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" size="icon">
+                                                <MoreVertical className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem onSelect={() => handlePrint(bet)}>
+                                                <Printer className="mr-2 h-4 w-4"/>
+                                                <span>Imprimir</span>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => handleShare(bet)}>
+                                                <Share2 className="mr-2 h-4 w-4"/>
+                                                <span>Compartilhar</span>
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                            )}
                         </TableRow>
                     )
                 })}
