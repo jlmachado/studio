@@ -76,7 +76,7 @@ export default function AdminLayout({
       icon: Trophy,
     },
      {
-      href: '/admin/discharge',
+      href: '/descarga',
       label: 'Descarga',
       icon: FileOutput,
     },
@@ -96,7 +96,7 @@ export default function AdminLayout({
               <SidebarMenuItem key={item.label}>
                 <Link href={item.href}>
                   <SidebarMenuButton
-                    isActive={pathname.startsWith(item.href)}
+                    isActive={pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin')}
                     tooltip={{ children: item.label }}
                   >
                     <item.icon className="h-5 w-5" />

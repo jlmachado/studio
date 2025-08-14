@@ -15,7 +15,7 @@ import { DischargeModal } from "./components/DischargeModal";
 
 const StatCard = ({ title, value, icon: Icon, description, href }: { title: string, value: string, icon: React.ElementType, description?: string, href?: string }) => {
     const cardContent = (
-        <Card className="h-full transition-all hover:bg-card/90 hover:shadow-md">
+         <Card className="h-full transition-all hover:bg-card/90 hover:shadow-md">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{title}</CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" />
@@ -90,7 +90,7 @@ export default function AdminPage() {
                 value={totalDischargedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={SendToBack}
                 description="Soma das apostas descarregadas"
-                href="/admin/discharge"
+                href="/descarga"
             />
             <StatCard 
                 title="Usuários Ativos"
