@@ -1,3 +1,4 @@
+
 export type Contest = {
   id: string;
   time: string;
@@ -32,6 +33,7 @@ export type User = {
   id: string;
   name: string;
   email: string;
+  password?: string; // Optional for security on client-side
   role: 'admin' | 'user' | 'discharge';
   balance: number;
 }

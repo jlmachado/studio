@@ -3,17 +3,12 @@ import { User } from './types';
 
 // This is a mock database of users.
 // In a real application, you would fetch this from a database.
-export const users: User[] = [
-  { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', role: 'admin', balance: 1000.00 },
-  { id: '2', name: 'Regular User', email: 'user@example.com', role: 'user', balance: 150.75 },
-  { id: 'descarga-user', name: 'Descarga', email: 'descarga@bet.com', role: 'discharge', balance: 0},
+export let users: User[] = [
+  { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', password: '123456', role: 'admin', balance: 1000.00 },
+  { id: '2', name: 'Regular User', email: 'user@example.com', password: 'password123', role: 'user', balance: 150.75 },
+  { id: 'descarga-user', name: 'Descarga', email: 'descarga@bet.com', password: 'descarga', role: 'discharge', balance: 0},
 ];
 
-const passwords = new Map<string, string>([
-    ['jao-lm@hotmail.com', '123456'],
-    ['user@example.com', 'password123'],
-    ['descarga@bet.com', 'descarga']
-]);
 
 /**
  * Mock login function.
@@ -23,13 +18,38 @@ const passwords = new Map<string, string>([
  */
 export function login(email: string, password_input: string): User {
   const user = users.find(u => u.email === email);
-  if (user && passwords.get(email) === password_input) {
-    return user;
+  if (user && user.password === password_input) {
+    // Return a copy of the user object without the password
+    const { password, ...userWithoutPassword } = user;
+    return userWithoutPassword;
   }
   throw new Error("Credenciais inválidas. Por favor, tente novamente.");
 }
 
-export function updateUserBalance(userId: string, newBalance: number): User | null {
+export function signup(name: string, email: string, password_input: string): User {
+    const existingUser = users.find(u => u.email === email);
+    if (existingUser) {
+        throw new Error("Este email já está cadastrado.");
+    }
+
+    const newUser: User = {
+        id: `user-${Date.now()}`,
+        name,
+        email,
+        password: password_input,
+        role: 'user',
+        balance: 0,
+    };
+
+    users.push(newUser);
+    
+    // Return a copy of the user object without the password
+    const { password, ...userWithoutPassword } = newUser;
+    return userWithoutPassword;
+}
+
+
+export function updateUserBalance(userId: string, newBalance: number): Omit<User, 'password'> | null {
     const userIndex = users.findIndex(u => u.id === userId);
     if (userIndex === -1) {
         console.error("Usuário não encontrado para atualização de saldo.");
@@ -40,5 +60,6 @@ export function updateUserBalance(userId: string, newBalance: number): User | nu
     // In a real app, you'd save this to the DB.
     // For session storage, the calling function will handle it.
     
-    return users[userIndex];
+    const { password, ...userWithoutPassword } = users[userIndex];
+    return userWithoutPassword;
 }

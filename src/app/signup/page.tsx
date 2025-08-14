@@ -16,20 +16,33 @@ import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
+import { signup } from '@/lib/auth';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you would handle user creation here.
-    // For this example, we'll just show a success message and redirect.
-    toast({
-      title: "Conta Criada com Sucesso!",
-      description: "Você já pode fazer o login com suas credenciais.",
-    });
-    router.push('/login');
+    setError(null);
+    try {
+        signup(name, email, password);
+        toast({
+          title: "Conta Criada com Sucesso!",
+          description: "Você já pode fazer o login com suas credenciais.",
+        });
+        router.push('/login');
+    } catch (err: any) {
+        setError(err.message);
+    }
   };
 
   return (
@@ -43,18 +56,25 @@ export default function SignupPage() {
           <CardDescription>Junte-se ao Bet Loteria e comece a jogar.</CardDescription>
         </CardHeader>
         <CardContent>
+           {error && (
+            <Alert variant="destructive" className="mb-4">
+              <Terminal className="h-4 w-4" />
+              <AlertTitle>Erro no Cadastro</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Nome Completo</Label>
-              <Input id="name" type="text" placeholder="João da Silva" required />
+              <Input id="name" type="text" placeholder="João da Silva" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="m@exemplo.com" required />
+              <Input id="email" type="email" placeholder="m@exemplo.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <Button type="submit" className="w-full text-lg font-bold">
               Cadastrar

@@ -38,7 +38,14 @@ export default function LoginPage() {
         title: 'Login bem-sucedido!',
         description: 'Redirecionando para o painel.',
       });
-      router.push('/dashboard');
+      if (user.role === 'discharge') {
+        router.push('/descarga');
+      } else if (user.role === 'admin') {
+        router.push('/admin');
+      }
+      else {
+        router.push('/dashboard');
+      }
     } catch (err: any) {
       setError(err.message);
     }
