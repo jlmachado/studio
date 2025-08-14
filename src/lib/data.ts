@@ -1,11 +1,44 @@
-import type { Contest, AnimalGroup } from './types';
+import type { Extraction, AnimalGroup } from './types';
 
-export const contests: Contest[] = [
-  { id: 'ptm', time: '11:20', name: 'PTM' },
-  { id: 'pt', time: '14:20', name: 'PT' },
-  { id: 'ptv', time: '16:20', name: 'PTV' },
-  { id: 'ptn', time: '18:20', name: 'PTN' },
-  { id: 'cor', time: '21:20', name: 'COR' },
+export const extractions: Extraction[] = [
+  {
+    id: 'rio',
+    name: 'Rio',
+    contests: [
+      { id: 'ptm-rio-9', time: '09:20', name: 'PTM' },
+      { id: 'ptm-rio-11', time: '11:20', name: 'PTM' },
+      { id: 'pt-rio', time: '14:20', name: 'PT' },
+      { id: 'ptv-rio', time: '16:20', name: 'PTV' },
+      { id: 'ptn-rio', time: '18:20', name: 'PTN' },
+      { id: 'cor-rio', time: '21:20', name: 'COR' },
+    ],
+  },
+  {
+    id: 'lk_goias',
+    name: 'LK Goiás',
+    contests: [
+        { id: 'lk-9', time: '09:20', name: 'LK' },
+        { id: 'lk-11', time: '11:20', name: 'LK' },
+        { id: 'lk-14', time: '14:20', name: 'LK' },
+        { id: 'lk-16', time: '16:20', name: 'LK' },
+        { id: 'lk-18', time: '18:20', name: 'LK' },
+        { id: 'lk-21', time: '21:20', name: 'LK' },
+    ],
+  },
+  {
+    id: 'nacional',
+    name: 'Nacional',
+    contests: [
+        { id: 'nac-2', time: '02:00', name: 'Nacional' },
+        { id: 'nac-8', time: '08:00', name: 'Nacional' },
+        { id: 'nac-10', time: '10:00', name: 'Nacional' },
+        { id: 'nac-12', time: '12:00', name: 'Nacional' },
+        { id: 'nac-15', time: '15:00', name: 'Nacional' },
+        { id: 'nac-17', time: '17:00', name: 'Nacional' },
+        { id: 'nac-19', time: '19:00', name: 'Nacional' },
+        { id: 'nac-22', time: '22:00', name: 'Nacional' },
+    ],
+  },
 ];
 
 export const animalGroups: AnimalGroup[] = [

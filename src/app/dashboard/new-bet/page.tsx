@@ -1,27 +1,39 @@
+
 'use client';
 
-import { Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { contests, betTypes } from '@/lib/data';
+import { extractions, betTypes } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 function NewBetForm() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
-  
-  const contestId = searchParams.get('contest');
-  const selectedContest = contests.find(c => c.id === contestId);
+  const [selectedExtraction, setSelectedExtraction] = useState<string | null>(null);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+
+  const handleExtractionChange = (value: string) => {
+    setSelectedExtraction(value);
+    setSelectedTime(null); // Reset time when extraction changes
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedExtraction || !selectedTime) {
+        toast({
+            title: "Seleção Incompleta",
+            description: "Por favor, selecione a extração e o horário.",
+            variant: "destructive"
+        });
+        return;
+    }
     toast({
       title: "Aposta Realizada com Sucesso!",
       description: "Sua aposta foi registrada. Boa sorte!",
@@ -29,6 +41,9 @@ function NewBetForm() {
     });
     router.push('/dashboard');
   };
+  
+  const currentExtraction = extractions.find(e => e.id === selectedExtraction);
+  const selectedContest = currentExtraction?.contests.find(c => c.id === selectedTime);
 
   return (
     <div className="flex flex-col gap-8">
@@ -43,14 +58,44 @@ function NewBetForm() {
         <CardHeader>
           <CardTitle>Configuração da Aposta</CardTitle>
           <CardDescription>
-            {selectedContest 
-              ? `Você está apostando no concurso ${selectedContest.name} às ${selectedContest.time}.`
+            {selectedContest && currentExtraction
+              ? `Você está apostando no concurso ${currentExtraction.name} - ${selectedContest.name} às ${selectedContest.time}.`
               : "Selecione os detalhes da sua aposta abaixo."
             }
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="extraction">Extração</Label>
+                <Select onValueChange={handleExtractionChange} required>
+                  <SelectTrigger id="extraction">
+                    <SelectValue placeholder="Selecione a extração" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {extractions.map(ext => (
+                      <SelectItem key={ext.id} value={ext.id}>{ext.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="contest-time">Horário</Label>
+                <Select onValueChange={setSelectedTime} value={selectedTime || ''} disabled={!selectedExtraction} required>
+                  <SelectTrigger id="contest-time">
+                    <SelectValue placeholder="Selecione o horário" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {currentExtraction?.contests.map(contest => (
+                      <SelectItem key={contest.id} value={contest.id}>{`${contest.name} (${contest.time})`}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="bet-type">Tipo de Aposta</Label>
               <Select required>

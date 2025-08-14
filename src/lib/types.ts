@@ -4,6 +4,12 @@ export type Contest = {
   name: string;
 };
 
+export type Extraction = {
+  id: string;
+  name: string;
+  contests: Contest[];
+};
+
 export type AnimalGroup = {
   group: number;
   animal: string;
