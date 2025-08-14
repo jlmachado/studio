@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle } from "lucide-react";
 import { users, updateUserBalance } from "@/lib/auth";
 import { getAllBets, cancelBet as cancelBetInData } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
@@ -23,6 +23,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string, icon: React.ElementType, description?: string }) => (
@@ -102,6 +103,15 @@ export default function AdminPage() {
             <span>Visão Geral do Sistema</span>
         </div>
       </div>
+
+       <div className="mb-4">
+            <Button asChild>
+                <Link href="/admin/create-lottery">
+                    <PlusCircle />
+                    <span>Criar Loteria</span>
+                </Link>
+            </Button>
+       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <StatCard 
