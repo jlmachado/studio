@@ -14,7 +14,7 @@ import Image from 'next/image';
 export default function SettingsPage() {
   const { toast } = useToast();
   const [images, setImages] = useState<string[]>([]);
-  const [newImageUrl, setNewImageUrl] = useState('');
+  const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -28,25 +28,52 @@ export default function SettingsPage() {
     loadImages();
   }, []);
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files[0]) {
+      setNewImageFile(event.target.files[0]);
+    }
+  };
+
   const handleAddImage = async () => {
-    if (!newImageUrl || !newImageUrl.startsWith('http')) {
+    if (!newImageFile) {
       toast({
-        title: 'URL Inválida',
-        description: 'Por favor, insira uma URL de imagem válida (começando com http).',
+        title: 'Nenhum arquivo selecionado',
+        description: 'Por favor, selecione uma imagem para adicionar.',
         variant: 'destructive',
       });
       return;
     }
     setIsSaving(true);
-    await addHomepageImage(newImageUrl);
-    const updatedImages = await getHomepageImages();
-    setImages(updatedImages);
-    setNewImageUrl('');
-    setIsSaving(false);
-    toast({
-      title: 'Imagem Adicionada!',
-      description: 'A nova imagem foi adicionada ao carrossel da página inicial.',
-    });
+    
+    // Convert file to Data URL
+    const reader = new FileReader();
+    reader.readAsDataURL(newImageFile);
+    reader.onload = async () => {
+      const base64Url = reader.result as string;
+      await addHomepageImage(base64Url);
+      const updatedImages = await getHomepageImages();
+      setImages(updatedImages);
+      setNewImageFile(null);
+      // Reset file input
+      const fileInput = document.getElementById('new-image-file') as HTMLInputElement;
+      if(fileInput) fileInput.value = "";
+
+      setIsSaving(false);
+      toast({
+        title: 'Imagem Adicionada!',
+        description: 'A nova imagem foi adicionada ao carrossel da página inicial.',
+      });
+    };
+    reader.onerror = (error) => {
+        console.error("Error converting file to base64", error);
+        setIsSaving(false);
+        toast({
+            title: 'Erro de Leitura',
+            description: 'Não foi possível ler o arquivo da imagem.',
+            variant: 'destructive',
+        });
+    }
+
   };
 
   const handleRemoveImage = async (imageUrl: string) => {
@@ -77,15 +104,15 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-8">
           <div className="space-y-2">
-            <Label htmlFor="new-image-url">URL da Nova Imagem (PNG)</Label>
+            <Label htmlFor="new-image-file">Adicionar nova imagem</Label>
             <div className="flex gap-2">
               <Input
-                id="new-image-url"
-                placeholder="https://exemplo.com/imagem.png"
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
+                id="new-image-file"
+                type="file"
+                accept="image/png, image/jpeg, image/gif"
+                onChange={handleFileChange}
               />
-              <Button onClick={handleAddImage} disabled={isSaving}>
+              <Button onClick={handleAddImage} disabled={isSaving || !newImageFile}>
                 {isSaving ? <Loader2 className="animate-spin" /> : <PlusCircle />}
                 Adicionar
               </Button>
