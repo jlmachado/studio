@@ -125,26 +125,18 @@ function NewBetForm() {
     }, [betType, numbers, validateSingleBetNumber, toast]);
     
     
-     const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setInputValue(value);
 
-        const betTypeInfo = betTypes.find(bt => bt.value === betType);
-        if (!betTypeInfo) return;
-
-        // For "grupo", don't auto-add, wait for Enter/Space
-        if (betType === 'grupo') {
-            return;
-        }
-
-        const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
-        
-        // Auto-add when full combination is typed for specific types
-        if (validateSingleBetNumber(betType, sanitizedValue)) {
-             if (!numbers.includes(sanitizedValue)) {
-                setNumbers(prev => [...prev, sanitizedValue]);
+        if (betType !== 'grupo') {
+            const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
+            if (validateSingleBetNumber(betType, sanitizedValue)) {
+                if (!numbers.includes(sanitizedValue)) {
+                    setNumbers(prev => [...prev, sanitizedValue]);
+                }
+                setInputValue('');
             }
-            setInputValue('');
         }
     }, [betType, validateSingleBetNumber, numbers]);
 
