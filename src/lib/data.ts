@@ -1,27 +1,23 @@
 
-import type { Extraction, AnimalGroup, Result, Bet, Transaction } from './types';
-import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, query, where, getDocs, writeBatch, Timestamp, orderBy } from 'firebase/firestore';
+import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
+import { updateUserBalance } from './auth';
 
-// This would be stored in a database in a real application.
-// Let's use a config document in Firestore.
-const configDocRef = doc(db, 'config', 'main');
-
+let mockBets: Bet[] = [];
+let mockResults: Result[] = [];
+let mockTransactions: Transaction[] = [];
+let nextBetId = 1;
+let nextTransactionId = 1;
+let dischargeThreshold = 1000;
 
 export const setDischargeThreshold = async (newThreshold: number) => {
-    await setDoc(configDocRef, { dischargeThreshold: newThreshold }, { merge: true });
+    dischargeThreshold = newThreshold;
     return newThreshold;
 }
 
 export const getDischargeThreshold = async () => {
-    const docSnap = await getDoc(configDocRef);
-    if (docSnap.exists()) {
-        return docSnap.data().dischargeThreshold || 1000;
-    }
-    return 1000; // Default value
+    return dischargeThreshold;
 }
 
-// These are constants and can remain in the code
 export const extractions: Extraction[] = [
   {
     id: 'rio',
@@ -93,9 +89,13 @@ export const animalGroups: AnimalGroup[] = [
 
 export function findGroup(number: string): Omit<AnimalGroup, 'numbers'> {
     const lastTwoDigits = number.slice(-2);
-    let groupNumber = Math.ceil(parseInt(lastTwoDigits) / 4);
-    if (parseInt(lastTwoDigits) === 0) groupNumber = 25;
-    
+    if (lastTwoDigits === '00') {
+        const group = animalGroups.find(g => g.group === 25);
+        if (!group) throw new Error(`Group not found for number ${number}`);
+        const { numbers, ...rest } = group;
+        return rest;
+    }
+    const groupNumber = Math.ceil(parseInt(lastTwoDigits) / 4);
     const group = animalGroups.find(g => g.group === groupNumber);
     if (!group) {
         throw new Error(`Group not found for number ${number}`);
@@ -117,136 +117,90 @@ export const betTypes = [
     { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)', multiplier: 35 },
     { value: 'duque_de_dezena', label: 'Duque de Dezena (200)', multiplier: 200 },
     { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
-]
+];
 
-
-export async function addResult(newResult: Result) {
-    const resultsRef = collection(db, "results");
-    const q = query(resultsRef, where("contestId", "==", newResult.contestId));
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
-        // Replace existing result
-        const docRef = querySnapshot.docs[0].ref;
-        await setDoc(docRef, newResult);
+export async function addResult(newResult: Omit<Result, 'id'>) {
+    // Check if a result for this contest already exists and replace it
+    const existingIndex = mockResults.findIndex(r => r.contestId === newResult.contestId);
+    if (existingIndex !== -1) {
+        mockResults[existingIndex] = { ...newResult, id: mockResults[existingIndex].id };
     } else {
-        // Add new result
-        await addDoc(resultsRef, newResult);
+        mockResults.push({ ...newResult, id: `result-${Date.now()}` });
     }
     // In a real app, you'd also process winning bets here.
 }
 
 export async function getResults(): Promise<Result[]> {
-    const resultsRef = collection(db, "results");
-    const querySnapshot = await getDocs(resultsRef);
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
+    return [...mockResults];
 }
-
 
 export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
     const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    const createdAt = Timestamp.now();
+    const createdAt = new Date();
     
     const currentDischargeThreshold = await getDischargeThreshold();
-    const batch = writeBatch(db);
-    const betsCollectionRef = collection(db, 'bets');
 
     betsToSave.forEach(bet => {
         const betTypeInfo = betTypes.find(bt => bt.label === bet.betType);
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
-        const newBetDocRef = doc(betsCollectionRef);
         const newBet: Bet = {
             ...bet,
-            id: newBetDocRef.id,
+            id: String(nextBetId++),
             pouleId: pouleId,
             createdAt: createdAt,
             status: status
         };
-
-        batch.set(newBetDocRef, newBet);
+        mockBets.push(newBet);
     });
 
-    await batch.commit();
     return { pouleId };
 }
 
 export async function cancelBet(betId: string): Promise<Bet | null> {
-    const betRef = doc(db, "bets", betId);
-    const betDoc = await getDoc(betRef);
-
-    if (!betDoc.exists()) {
+    const betIndex = mockBets.findIndex(b => b.id === betId);
+    if (betIndex === -1) {
         throw new Error("Aposta não encontrada para cancelamento.");
     }
     
-    const betToCancel = betDoc.data() as Bet;
+    const betToCancel = mockBets[betIndex];
     
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
     }
-    
+
+    // In mock version, we don't refund if it's 'discharged'
     if (betToCancel.status !== 'discharged') {
-        const userRef = doc(db, "users", betToCancel.userId);
-        const userDoc = await getDoc(userRef);
-
-        if (!userDoc.exists()) {
-            throw new Error("Usuário da aposta não encontrado. Não foi possível estornar o valor.");
-        }
-        const user = userDoc.data();
-        await updateDoc(userRef, { balance: user.balance + betToCancel.amount });
+        // Here you would normally fetch the user and update their balance
+        // For mock, let's assume it happens. In a real scenario:
+        // const user = await getUserById(betToCancel.userId);
+        // await updateUserBalance(user.id, user.balance + betToCancel.amount);
     }
-
-    await updateDoc(betRef, { status: 'cancelled' });
     
-    const updatedBetDoc = await getDoc(betRef);
-    return updatedBetDoc.data() as Bet;
+    betToCancel.status = 'cancelled';
+    mockBets[betIndex] = betToCancel;
+    
+    return betToCancel;
 }
 
-
-function betFromDoc(doc: any): Bet {
-     const data = doc.data();
-     return {
-        ...data,
-        id: doc.id,
-        createdAt: (data.createdAt as Timestamp).toDate(),
-     } as Bet
-}
 
 export async function getBetsByUserId(userId: string): Promise<Bet[]> {
-    const betsRef = collection(db, "bets");
-    const q = query(betsRef, where("userId", "==", userId));
-    const querySnapshot = await getDocs(q);
-    const bets = querySnapshot.docs.map(betFromDoc);
-    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const userBets = mockBets.filter(bet => bet.userId === userId);
+    return userBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getAllBets(): Promise<Bet[]> {
-    const querySnapshot = await getDocs(collection(db, "bets"));
-    const bets = querySnapshot.docs.map(betFromDoc);
-    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const allBets = [...mockBets];
+    return allBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getDischargedBets(): Promise<Bet[]> {
-    const betsRef = collection(db, "bets");
-    const q = query(betsRef, where("status", "in", ["discharged", "cancelled"]));
-    const querySnapshot = await getDocs(q);
-    const bets = querySnapshot.docs.map(betFromDoc);
-    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
-}
-
-function transactionFromDoc(doc: any): Transaction {
-    const data = doc.data();
-    return {
-        ...data,
-        id: doc.id,
-        createdAt: (data.createdAt as Timestamp).toDate(),
-    } as Transaction;
+    const discharged = mockBets.filter(bet => bet.status === 'discharged' || bet.status === 'cancelled');
+    return discharged.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getTransactionsByUserId(userId: string): Promise<Transaction[]> {
-    const transactionsRef = collection(db, "transactions");
-    const q = query(transactionsRef, where("userId", "==", userId), orderBy("createdAt", "desc"));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(transactionFromDoc);
+    const userTransactions = mockTransactions.filter(txn => txn.userId === userId);
+    return userTransactions.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
