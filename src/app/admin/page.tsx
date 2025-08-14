@@ -81,7 +81,7 @@ export default function AdminPage() {
         <DischargeModal currentThreshold={dischargeThreshold} onThresholdUpdate={refreshData} />
       </div>
 
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <StatCard 
                 title="Saldo da Banca"
                 value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
@@ -108,7 +108,13 @@ export default function AdminPage() {
                  description="Total de contas registradas"
                  href="/admin/users"
             />
-            
+             <StatCard 
+                title="Total de Cambistas"
+                value={String(totalCambistas)}
+                icon={Shield}
+                description="Total de administradores"
+                href="/admin/users"
+            />
        </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
