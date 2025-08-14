@@ -1,4 +1,5 @@
 
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,7 +117,7 @@ export default function HomePage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                        <TableHead className="w-[100px]">Grupo</TableHead>
+                        <TableHead className="w-[80px]">Grupo</TableHead>
                         <TableHead>Animal</TableHead>
                         <TableHead className="text-right">Números</TableHead>
                         </TableRow>
@@ -124,17 +125,17 @@ export default function HomePage() {
                     <TableBody>
                         {animalGroups.map((group) => (
                         <TableRow key={group.group}>
-                            <TableCell className="font-medium text-lg">
+                            <TableCell className="font-medium">
                             {String(group.group).padStart(2, '0')}
                             </TableCell>
-                            <TableCell className="flex items-center gap-3">
-                            <PawPrint className="h-5 w-5 text-primary" />
-                            <span className="font-semibold text-lg">{group.animal}</span>
+                            <TableCell className="flex items-center gap-2">
+                            <PawPrint className="h-4 w-4 text-primary" />
+                            <span className="font-semibold">{group.animal}</span>
                             </TableCell>
                             <TableCell className="text-right">
-                            <div className="flex gap-2 justify-end">
+                            <div className="flex gap-1 justify-end">
                                 {group.numbers.map((num) => (
-                                <Badge variant="secondary" key={num} className="text-md font-mono">{num}</Badge>
+                                <Badge variant="secondary" key={num} className="font-mono text-xs">{num}</Badge>
                                 ))}
                             </div>
                             </TableCell>
