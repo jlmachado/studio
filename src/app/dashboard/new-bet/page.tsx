@@ -96,7 +96,7 @@ function NewBetForm() {
             case 'milhar_e_centena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 4;
             case 'centena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 3;
             case 'dezena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 2;
-            case 'grupo': return checkGroups(1);
+            case 'grupo': return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= 25;
             case 'terno_de_grupo': return checkGroups(3);
             case 'duque_de_grupo': return checkGroups(2);
             case 'passe_seco': return checkGroups(2);
@@ -420,3 +420,5 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
+
+    
