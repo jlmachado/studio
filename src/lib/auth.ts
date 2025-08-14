@@ -6,9 +6,7 @@ import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } fro
 // In a real application, you would fetch this from a database.
 // This is now a seed/initial data if the users collection is empty.
 export const initialUsers: User[] = [
-  { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', password: '123456', role: 'admin', balance: 1000.00 },
-  { id: '2', name: 'Regular User', email: 'user@example.com', password: 'password123', role: 'user', balance: 150.75 },
-  { id: 'descarga-user', name: 'Descarga', email: 'descarga@bet.com', password: 'descarga', role: 'discharge', balance: 0},
+  { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', password: '123456', role: 'admin', balance: 1000.00 }
 ];
 
 
