@@ -73,84 +73,81 @@ function NewBetForm() {
     setSelectedContests(newSelection);
   };
   
-    const validateSingleBetNumber = useCallback((betType: string, numberValue: string): boolean => {
+    const validateSingleBetNumber = useCallback((betTypeValue: string, numberValue: string): boolean => {
         const trimmedValue = numberValue.trim();
         if (trimmedValue === '') return false;
-
-        const singleNumberRegex = /^\d+$/;
         
-        switch (betType) {
-            case 'milhar':
-            case 'milhar_e_centena':
-                return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 4;
-            case 'centena':
-                return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 3;
-            case 'dezena':
-                 return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 2;
-            case 'grupo':
-                return singleNumberRegex.test(trimmedValue) && trimmedValue.length > 0 && trimmedValue.length <= 2 && parseInt(trimmedValue) >= 1 && parseInt(trimmedValue) <= 25;
-            case 'terno_de_grupo':
-                 const ternoGroups = trimmedValue.split(/[\s,]+/).filter(Boolean);
-                 return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
-            case 'duque_de_grupo':
-            case 'passe_seco':
-            case 'passe_vai_vem':
-                const duqueGroups = trimmedValue.split(/[\s,]+/).filter(Boolean);
-                return duqueGroups.length === 2 && duqueGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
-            case 'duque_de_dezena':
-                const duqueDezenas = trimmedValue.split(/[\s,]+/).filter(Boolean);
-                return duqueDezenas.length === 2 && duqueDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
-            case 'terno_de_dezena':
-                const ternoDezenas = trimmedValue.split(/[\s,]+/).filter(Boolean);
-                return ternoDezenas.length === 3 && ternoDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
-            default:
-                return false; // Unknown bet type
+        const singleNumberRegex = /^\d+$/;
+        const betTypeInfo = betTypes.find(bt => bt.value === betTypeValue);
+        if (!betTypeInfo) return false;
+
+        const checkGroups = (count: number) => {
+            const groups = trimmedValue.split(/[\s,]+/).filter(Boolean);
+            return groups.length === count && groups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
+        }
+        
+        const checkDezenas = (count: number) => {
+            const dezenas = trimmedValue.split(/[\s,]+/).filter(Boolean);
+            return dezenas.length === count && dezenas.every(d => singleNumberRegex.test(d) && d.length === 2);
+        }
+
+        switch (betTypeValue) {
+            case 'milhar': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 4;
+            case 'milhar_e_centena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 4;
+            case 'centena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 3;
+            case 'dezena': return singleNumberRegex.test(trimmedValue) && trimmedValue.length === 2;
+            case 'grupo': return checkGroups(1);
+            case 'terno_de_grupo': return checkGroups(3);
+            case 'duque_de_grupo': return checkGroups(2);
+            case 'passe_seco': return checkGroups(2);
+            case 'passe_vai_vem': return checkGroups(2);
+            case 'duque_de_dezena': return checkDezenas(2);
+            case 'terno_de_dezena': return checkDezenas(3);
+            default: return false;
         }
     }, []);
+
+    const addNumberChip = useCallback((numberValue: string) => {
+        const sanitizedValue = numberValue.trim().replace(/[\s,]+/g, ' ');
+         if (validateSingleBetNumber(betType, sanitizedValue)) {
+            if (!numbers.includes(sanitizedValue)) {
+                setNumbers(prev => [...prev, sanitizedValue]);
+            }
+            setInputValue('');
+        } else {
+            const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+            toast({
+                title: "Formato de Aposta Inválido",
+                description: `A aposta "${numberValue}" não é válida para o tipo "${selectedBetTypeInfo?.label}".`,
+                variant: "destructive"
+            });
+        }
+    }, [betType, numbers, validateSingleBetNumber, toast]);
+    
     
      const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setInputValue(value);
 
-        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
-        if (!selectedBetTypeInfo) return;
+        const betTypeInfo = betTypes.find(bt => bt.value === betType);
+        if (!betTypeInfo) return;
 
-        if (validateSingleBetNumber(betType, value)) {
-            if (!numbers.includes(value.trim())) {
-                setNumbers([...numbers, value.trim()]);
+        const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
+        
+        // Auto-add when full combination is typed for specific types
+        if (validateSingleBetNumber(betType, sanitizedValue)) {
+             if (!numbers.includes(sanitizedValue)) {
+                setNumbers(prev => [...prev, sanitizedValue]);
             }
             setInputValue('');
         }
-    }, [betType, numbers, validateSingleBetNumber]);
+    }, [betType, validateSingleBetNumber, numbers]);
 
 
     const handleNumberInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && inputValue.trim() !== '') {
             e.preventDefault();
-            const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
-            if (!selectedBetTypeInfo) {
-                toast({
-                    title: "Tipo de Aposta Não Selecionado",
-                    description: "Por favor, selecione um tipo de aposta primeiro.",
-                    variant: "destructive"
-                });
-                return;
-            }
-            
-            const sanitizedValue = inputValue.trim().replace(/[\s,]+/g, ' ');
-
-            if (validateSingleBetNumber(betType, sanitizedValue)) {
-                if (!numbers.includes(sanitizedValue)) {
-                    setNumbers([...numbers, sanitizedValue]);
-                }
-                setInputValue('');
-            } else {
-                 toast({
-                    title: "Formato de Aposta Inválido",
-                    description: `A aposta "${inputValue}" não é válida para o tipo "${selectedBetTypeInfo.label}".`,
-                    variant: "destructive"
-                });
-            }
+            addNumberChip(inputValue);
         }
         if (e.key === 'Backspace' && inputValue === '' && numbers.length > 0) {
             e.preventDefault();

@@ -1,6 +1,18 @@
 import type { Extraction, AnimalGroup, Result, Bet } from './types';
 import { users, updateUserBalance } from './auth';
 
+// This would be stored in a database in a real application.
+let dischargeThreshold = 1000;
+
+export const setDischargeThreshold = (newThreshold: number) => {
+    dischargeThreshold = newThreshold;
+    return dischargeThreshold;
+}
+
+export const getDischargeThreshold = () => {
+    return dischargeThreshold;
+}
+
 export const extractions: Extraction[] = [
   {
     id: 'rio',
@@ -82,17 +94,17 @@ function findGroup(number: string): AnimalGroup {
 }
 
 export const betTypes = [
-    { value: 'milhar', label: 'Milhar (5.000)' },
-    { value: 'milhar_e_centena', label: 'Milhar e Centena (3.000)' },
-    { value: 'centena', label: 'Centena (600)' },
-    { value: 'dezena', label: 'Dezena (70)' },
-    { value: 'grupo', label: 'Grupo (18)' },
-    { value: 'terno_de_grupo', label: 'Terno de Grupo (2.000)' },
-    { value: 'duque_de_grupo', label: 'Duque de Grupo (150)' },
-    { value: 'passe_seco', label: 'Passe Seco (70)' },
-    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)' },
-    { value: 'duque_de_dezena', label: 'Duque de Dezena (200)' },
-    { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)' },
+    { value: 'milhar', label: 'Milhar (5.000)', multiplier: 5000 },
+    { value: 'milhar_e_centena', label: 'Milhar e Centena (3.000)', multiplier: 3000 },
+    { value: 'centena', label: 'Centena (600)', multiplier: 600 },
+    { value: 'dezena', label: 'Dezena (70)', multiplier: 70 },
+    { value: 'grupo', label: 'Grupo (18)', multiplier: 18 },
+    { value: 'terno_de_grupo', label: 'Terno de Grupo (2.000)', multiplier: 2000 },
+    { value: 'duque_de_grupo', label: 'Duque de Grupo (150)', multiplier: 150 },
+    { value: 'passe_seco', label: 'Passe Seco (70)', multiplier: 70 },
+    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)', multiplier: 35 },
+    { value: 'duque_de_dezena', label: 'Duque de Dezena (200)', multiplier: 200 },
+    { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
 ]
 
 export const results: Result[] = [
@@ -143,15 +155,33 @@ let betIdCounter = 3;
 export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): { pouleId: string } {
     const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const createdAt = new Date();
+    
+    const dischargeUser = users.find(u => u.role === 'discharge');
+    if (!dischargeUser) {
+        throw new Error("Usuário de descarga não encontrado.");
+    }
+    
+    const currentDischargeThreshold = getDischargeThreshold();
 
     betsToSave.forEach(bet => {
+        const betTypeInfo = betTypes.find(bt => bt.label === bet.betType);
+        const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
+        const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
+        
         const newBet: Bet = {
             ...bet,
             id: `bet-${betIdCounter++}`,
             pouleId: pouleId,
             createdAt: createdAt,
-            status: 'active'
+            status: status
         };
+
+        if (status === 'discharged') {
+            console.log(`Aposta ${newBet.id} enviada para descarga. Prêmio potencial: ${potentialPrize}`);
+            // The bet is associated with the original user, but the status indicates it's offloaded.
+            // A separate view will be needed for the discharge user to see these bets.
+        }
+
         bets.push(newBet);
     });
     
@@ -168,19 +198,22 @@ export function cancelBet(betId: string): Bet | null {
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
     }
+    
+    if (betToCancel.status !== 'discharged') {
+        const user = users.find(u => u.id === betToCancel.userId);
+        if (!user) {
+            // This case should ideally not happen if data is consistent
+            throw new Error("Usuário da aposta não encontrado. Não foi possível estornar o valor.");
+        }
 
-    const user = users.find(u => u.id === betToCancel.userId);
-    if (!user) {
-        // This case should ideally not happen if data is consistent
-        throw new Error("Usuário da aposta não encontrado. Não foi possível estornar o valor.");
+        // Return the amount to user's balance
+        const updatedUser = updateUserBalance(user.id, user.balance + betToCancel.amount);
+        if (!updatedUser) {
+            // This would indicate a problem with updateUserBalance
+            throw new Error("Falha ao atualizar o saldo do usuário.");
+        }
     }
 
-    // Return the amount to user's balance
-    const updatedUser = updateUserBalance(user.id, user.balance + betToCancel.amount);
-    if (!updatedUser) {
-        // This would indicate a problem with updateUserBalance
-        throw new Error("Falha ao atualizar o saldo do usuário.");
-    }
 
     // Update bet status
     bets[betIndex].status = 'cancelled';
@@ -194,4 +227,8 @@ export function getBetsByUserId(userId: string): Bet[] {
 
 export function getAllBets(): Bet[] {
     return [...bets].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+export function getDischargedBets(): Bet[] {
+    return bets.filter(b => b.status === 'discharged').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

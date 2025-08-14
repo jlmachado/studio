@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getBetsByUserId } from "@/lib/data";
@@ -22,6 +22,19 @@ export default function MyBetsPage() {
       setBets(getBetsByUserId(parsedUser.id));
     }
   }, []);
+  
+    const getStatusBadge = (status: Bet['status']) => {
+      switch (status) {
+        case 'cancelled':
+          return <Badge variant={"destructive"} className="flex items-center gap-1 w-fit"><Ban className="h-3 w-3"/><span>Cancelada</span></Badge>
+        case 'discharged':
+           return <Badge variant={"secondary"} className="flex items-center gap-1 w-fit bg-orange-500 text-white"><AlertTriangle className="h-3 w-3"/><span>Processando</span></Badge>
+        case 'active':
+        default:
+          return <Badge variant={"default"} className="flex items-center gap-1 w-fit"><CheckCircle className="h-3 w-3"/><span>Ativa</span></Badge>
+      }
+    }
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -56,7 +69,7 @@ export default function MyBetsPage() {
                 {bets.map((bet) => {
                     const isCancelled = bet.status === 'cancelled';
                     return (
-                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50")}>
+                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground")}>
                             <TableCell className="font-mono text-xs">
                                 <Badge variant={isCancelled ? "secondary" : "outline"}>{bet.pouleId}</Badge>
                             </TableCell>
@@ -87,12 +100,9 @@ export default function MyBetsPage() {
                                 </div>
                             </TableCell>
                             <TableCell>
-                                <Badge variant={isCancelled ? "destructive" : "default"} className="flex items-center gap-1 w-fit">
-                                    {isCancelled ? <Ban className="h-3 w-3"/> : <CheckCircle className="h-3 w-3"/>}
-                                    <span>{isCancelled ? 'Cancelada' : 'Ativa'}</span>
-                                </Badge>
+                                {getStatusBadge(bet.status)}
                             </TableCell>
-                            <TableCell className={cn("text-right font-bold", !isCancelled && "text-primary")}>
+                            <TableCell className={cn("text-right font-bold", bet.status === 'active' && "text-primary")}>
                                 <div className="flex items-center justify-end gap-1">
                                     <CircleDollarSign className="h-4 w-4" />
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>

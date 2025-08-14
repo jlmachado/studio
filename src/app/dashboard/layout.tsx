@@ -27,6 +27,7 @@ import {
   Wallet,
   DollarSign,
   History,
+  ArrowRightLeft
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -61,7 +62,7 @@ export default function DashboardLayout({
     {
         href: '/dashboard/history',
         label: 'Histórico',
-        icon: History,
+        icon: ArrowRightLeft,
     },
     {
       href: '/dashboard/new-bet',
@@ -82,6 +83,15 @@ export default function DashboardLayout({
       icon: Shield,
     });
   }
+  
+   if (user?.role === 'discharge') {
+    menuItems.splice(0, menuItems.length, { // Replace all items
+      href: '/descarga',
+      label: 'Apostas Descarregadas',
+      icon: Shield,
+    });
+  }
+
 
   return (
     <SidebarProvider>
@@ -131,7 +141,7 @@ export default function DashboardLayout({
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:justify-end">
             <SidebarTrigger className="sm:hidden"/>
-             {user && (
+             {user && user.role !== 'discharge' && (
                  <div className="flex items-center gap-2 rounded-md border p-2">
                     <Wallet className="h-5 w-5 text-primary" />
                       <div className="flex flex-col">

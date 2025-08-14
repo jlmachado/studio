@@ -6,11 +6,13 @@ import { User } from './types';
 export const users: User[] = [
   { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', role: 'admin', balance: 1000.00 },
   { id: '2', name: 'Regular User', email: 'user@example.com', role: 'user', balance: 150.75 },
+  { id: 'descarga-user', name: 'Descarga', email: 'descarga@bet.com', role: 'discharge', balance: 0},
 ];
 
 const passwords = new Map<string, string>([
     ['jao-lm@hotmail.com', '123456'],
-    ['user@example.com', 'password123']
+    ['user@example.com', 'password123'],
+    ['descarga@bet.com', 'descarga']
 ]);
 
 /**

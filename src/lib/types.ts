@@ -32,7 +32,7 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  role: 'admin' | 'user';
+  role: 'admin' | 'user' | 'discharge';
   balance: number;
 }
 
@@ -63,5 +63,5 @@ export type Bet = {
     numbers: string;
     amount: number;
     createdAt: Date;
-    status: 'active' | 'cancelled';
+    status: 'active' | 'cancelled' | 'discharged';
 }

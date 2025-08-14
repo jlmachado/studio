@@ -4,9 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput } from "lucide-react";
 import { users, updateUserBalance } from "@/lib/auth";
-import { getAllBets, cancelBet as cancelBetInData, extractions } from "@/lib/data";
+import { getAllBets, cancelBet as cancelBetInData, extractions, getDischargeThreshold, setDischargeThreshold } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string, icon: React.ElementType, description?: string }) => (
@@ -39,17 +50,83 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string, va
     </Card>
 );
 
+function DischargeModal() {
+    const { toast } = useToast();
+    const [isOpen, setIsOpen] = useState(false);
+    const [threshold, setThreshold] = useState<number | string>('');
+
+    useEffect(() => {
+        if (isOpen) {
+            const currentThreshold = getDischargeThreshold();
+            setThreshold(currentThreshold);
+        }
+    }, [isOpen]);
+
+    const handleSave = () => {
+        const numericThreshold = Number(threshold);
+        if (isNaN(numericThreshold) || numericThreshold <= 0) {
+            toast({
+                title: "Valor Inválido",
+                description: "Por favor, insira um valor numérico positivo.",
+                variant: "destructive"
+            });
+            return;
+        }
+        setDischargeThreshold(numericThreshold);
+        toast({
+            title: "Limite de Descarga Atualizado",
+            description: `O novo limite para prêmios é de ${numericThreshold.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`,
+        });
+        setIsOpen(false);
+    };
+
+    return (
+         <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline">
+                    <FileOutput className="mr-2 h-4 w-4" />
+                    Descarga
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Configurar Descarga de Apostas</DialogTitle>
+                    <DialogDescription>
+                        Defina o valor máximo do prêmio que a banca cobrirá. Apostas com prêmios potenciais acima deste valor serão descarregadas.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="threshold" className="text-right">
+                            Valor (R$)
+                        </Label>
+                        <Input
+                            id="threshold"
+                            type="number"
+                            value={threshold}
+                            onChange={(e) => setThreshold(e.target.value)}
+                            className="col-span-3"
+                            placeholder="Ex: 1000"
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="button" onClick={handleSave}>Salvar Alterações</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 
 export default function AdminPage() {
     const { toast } = useToast();
     const [allBets, setAllBets] = useState<Bet[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>(users);
     
-    // Function to fetch or refresh bets
     const refreshData = () => {
          setAllBets(getAllBets());
-         // Create a new copy to trigger state update
-         setAllUsers([...users]);
+         setAllUsers([...users.filter(u => u.role !== 'discharge')]);
     }
 
     useEffect(() => {
@@ -62,10 +139,10 @@ export default function AdminPage() {
             if (updatedBet) {
                 toast({
                     title: "Aposta Cancelada!",
-                    description: `A aposta ${betId} foi cancelada com sucesso e o valor retornado ao usuário.`,
+                    description: `A aposta ${betId} foi cancelada com sucesso.`,
                     variant: "default",
                 });
-                refreshData(); // Refresh both bets and user balances
+                refreshData(); 
             } else {
                  toast({
                     title: "Erro",
@@ -95,13 +172,16 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold font-headline text-primary">
-            Painel Administrativo
-        </h1>
-        <div className="flex items-center gap-2 text-muted-foreground">
-            <Shield className="h-5 w-5"/>
-            <span>Visão Geral do Sistema</span>
+        <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-bold font-headline text-primary">
+                Painel Administrativo
+            </h1>
+            <div className="flex items-center gap-2 text-muted-foreground">
+                <Shield className="h-5 w-5"/>
+                <span>Visão Geral do Sistema</span>
+            </div>
         </div>
+        <DischargeModal />
       </div>
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -218,10 +298,23 @@ export default function AdminPage() {
               </TableHeader>
               <TableBody>
                 {allBets.map((bet) => {
-                    const betUser = allUsers.find(u => u.id === bet.userId);
+                    const betUser = users.find(u => u.id === bet.userId);
                     const isCancelled = bet.status === 'cancelled';
+                    const isDischarged = bet.status === 'discharged';
+                    const isActionable = bet.status === 'active' || bet.status === 'discharged';
+
+                    const getStatusBadge = () => {
+                        if (isCancelled) {
+                            return <Badge variant={"destructive"} className="flex items-center gap-1 w-fit"><Ban className="h-3 w-3"/><span>Cancelada</span></Badge>
+                        }
+                        if (isDischarged) {
+                           return <Badge variant={"secondary"} className="flex items-center gap-1 w-fit bg-orange-500 text-white"><AlertTriangle className="h-3 w-3"/><span>Descarregada</span></Badge>
+                        }
+                        return <Badge variant={"default"} className="flex items-center gap-1 w-fit"><CheckCircle className="h-3 w-3"/><span>Ativa</span></Badge>
+                    }
+
                     return (
-                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50 bg-destructive/10")}>
+                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50 bg-destructive/10", isDischarged && "bg-orange-500/10")}>
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{betUser?.name || 'Usuário Deletado'}</span>
@@ -258,12 +351,9 @@ export default function AdminPage() {
                                 </div>
                             </TableCell>
                              <TableCell>
-                                <Badge variant={isCancelled ? "destructive" : "default"} className="flex items-center gap-1 w-fit">
-                                    {isCancelled ? <Ban className="h-3 w-3"/> : <CheckCircle className="h-3 w-3"/>}
-                                    <span>{isCancelled ? 'Cancelada' : 'Ativa'}</span>
-                                </Badge>
+                                {getStatusBadge()}
                              </TableCell>
-                            <TableCell className={cn("text-right font-bold", !isCancelled && "text-primary")}>
+                            <TableCell className={cn("text-right font-bold", bet.status === 'active' && "text-primary")}>
                                 <div className="flex items-center justify-end gap-1">
                                     <CircleDollarSign className="h-4 w-4" />
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
@@ -272,13 +362,13 @@ export default function AdminPage() {
                              <TableCell className="text-center">
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                     <Button variant="destructive" size="sm" disabled={isCancelled}>Cancelar</Button>
+                                     <Button variant="destructive" size="sm" disabled={!isActionable}>Cancelar</Button>
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
                                       <AlertDialogTitle>Confirmar Cancelamento</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        Tem certeza que deseja cancelar esta aposta? Esta ação não pode ser desfeita. O valor de R$ {bet.amount.toFixed(2)} será estornado para o saldo do usuário {betUser?.name}.
+                                        Tem certeza que deseja cancelar esta aposta? Esta ação não pode ser desfeita. {bet.status !== 'discharged' && `O valor de R$ ${bet.amount.toFixed(2)} será estornado para o saldo do usuário ${betUser?.name}.`}
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
