@@ -131,7 +131,7 @@ export const results: Result[] = [
 
 // Mock database for bets
 let bets: Bet[] = [];
-let betIdCounter = 0;
+let betIdCounter = 1;
 
 
 export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[]): { pouleId: string } {
@@ -148,6 +148,7 @@ export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[])
         bets.push(newBet);
     });
     
+    console.log('Saved Bets:', bets);
     return { pouleId };
 }
 

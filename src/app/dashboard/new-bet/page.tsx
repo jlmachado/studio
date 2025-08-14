@@ -69,6 +69,41 @@ function NewBetForm() {
     setSelectedContests(newSelection);
   };
 
+  const validateBetNumbers = (betType: string, numberLine: string): boolean => {
+    const trimmedLine = numberLine.trim();
+    if (trimmedLine === '') return true; // Ignore empty lines
+
+    const singleNumberRegex = /^\d+$/;
+    const groupRegex = /^\d{1,2}(,\d{1,2})*$/;
+
+    switch (betType) {
+        case 'milhar':
+        case 'milhar_e_centena':
+            return singleNumberRegex.test(trimmedLine) && trimmedLine.length === 4;
+        case 'centena':
+            return singleNumberRegex.test(trimmedLine) && trimmedLine.length === 3;
+        case 'dezena':
+        case 'grupo':
+            return singleNumberRegex.test(trimmedLine) && trimmedLine.length === 2;
+        case 'terno_de_grupo':
+             const ternoGroups = trimmedLine.split(',').map(n => n.trim());
+             return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
+        case 'duque_de_grupo':
+        case 'passe_vai_vem':
+            const duqueGroups = trimmedLine.split(',').map(n => n.trim());
+            return duqueGroups.length === 2 && duqueGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
+        case 'duque_de_dezena':
+            const duqueDezenas = trimmedLine.split(',').map(n => n.trim());
+            return duqueDezenas.length === 2 && duqueDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
+        case 'terno_de_dezena':
+            const ternoDezenas = trimmedLine.split(',').map(n => n.trim());
+            return ternoDezenas.length === 3 && ternoDezenas.every(g => singleNumberRegex.test(g) && g.length === 2);
+        default:
+            return false; // Unknown bet type
+    }
+  }
+
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -93,6 +128,24 @@ function NewBetForm() {
         return;
     }
 
+    const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+    if (!selectedBetTypeInfo || !prizeRange) {
+        toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os detalhes da aposta.", variant: "destructive" });
+        return;
+    }
+    
+    for (const line of numberLines) {
+        if (!validateBetNumbers(betType, line)) {
+            toast({
+                title: "Formato de Aposta Inválido",
+                description: `A linha "${line}" não é válida para o tipo de aposta "${selectedBetTypeInfo.label}". Por favor, corrija.`,
+                variant: "destructive"
+            });
+            return;
+        }
+    }
+
+
     const totalBetAmount = betAmountPerLine * numberLines.length * selectedContests.size;
     const currentBalance = user.balance ?? 0;
 
@@ -101,13 +154,6 @@ function NewBetForm() {
         return;
     }
     
-    const selectedBetType = betTypes.find(bt => bt.value === betType);
-    
-    if (!selectedBetType || !prizeRange) {
-        toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os detalhes da aposta.", variant: "destructive" });
-        return;
-    }
-
     try {
         const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[] = [];
 
@@ -120,7 +166,7 @@ function NewBetForm() {
                     contestId: contest.id,
                     contestName: contest.name,
                     contestTime: contest.time,
-                    betType: selectedBetType.label,
+                    betType: selectedBetTypeInfo.label,
                     prizeRange,
                     numbers: numberLine.trim(),
                     amount: betAmountPerLine,
@@ -151,7 +197,7 @@ function NewBetForm() {
   };
   
   const numberLinesCount = numbers.split('\n').filter(line => line.trim() !== '').length;
-  const totalAmount = (parseFloat(amount) || 0) * (numberLinesCount || 1) * selectedContests.size;
+  const totalAmount = (parseFloat(amount) || 0) * (numberLinesCount || 0) * selectedContests.size;
 
 
   return (
@@ -273,7 +319,7 @@ function NewBetForm() {
                 </Alert>
             )}
 
-            <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0}>
+            <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0 || !betType || !prizeRange || !numbers || !amount}>
                 Confirmar Aposta{selectedContests.size > 1 || (numberLinesCount > 1) ? 's' : ''}
             </Button>
           </form>
