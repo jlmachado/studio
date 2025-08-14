@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -28,16 +29,16 @@ export default function SignupPage() {
       title: "Conta Criada com Sucesso!",
       description: "Você já pode fazer o login com suas credenciais.",
     });
-    router.push('/');
+    router.push('/login');
   };
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-background to-card p-4">
       <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 w-fit">
+           <Link href="/" className="mx-auto mb-4 w-fit">
             <Logo />
-          </div>
+          </Link>
           <CardTitle className="font-headline text-4xl text-primary">Crie uma Conta</CardTitle>
           <CardDescription>Junte-se ao Animal Fortune e comece a jogar.</CardDescription>
         </CardHeader>
@@ -63,7 +64,7 @@ export default function SignupPage() {
         <CardFooter className="flex flex-col">
           <p className="text-center text-sm text-muted-foreground">
             Já tem uma conta?{' '}
-            <Link href="/" className="font-semibold text-primary underline-offset-4 hover:underline">
+            <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
               Entrar
             </Link>
           </p>

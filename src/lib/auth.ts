@@ -1,3 +1,4 @@
+
 import { User } from './types';
 
 // This is a mock database of users.
@@ -18,10 +19,10 @@ const passwords = new Map<string, string>([
  * @param password The user's password.
  * @returns The user object if login is successful, otherwise null.
  */
-export function login(email: string, password_input: string): User | null {
+export function login(email: string, password_input: string): User {
   const user = users.find(u => u.email === email);
   if (user && passwords.get(email) === password_input) {
     return user;
   }
-  return null;
+  throw new Error("Credenciais inválidas. Por favor, tente novamente.");
 }

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -30,16 +31,16 @@ export default function LoginPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const user = login(email, password);
-    if (user) {
+    try {
+      const user = login(email, password);
       sessionStorage.setItem('user', JSON.stringify(user));
       toast({
         title: 'Login bem-sucedido!',
         description: 'Redirecionando para o painel.',
       });
       router.push('/dashboard');
-    } else {
-      setError('Credenciais inválidas. Por favor, tente novamente.');
+    } catch (err: any) {
+      setError(err.message);
     }
   };
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -69,7 +70,7 @@ export default function DashboardLayout({
           <SidebarMenu>
             {menuItems.map((item) => (
               <SidebarMenuItem key={item.label}>
-                <Link href={item.href} passHref>
+                <Link href={item.href}>
                   <SidebarMenuButton
                     isActive={pathname === item.href}
                     tooltip={{ children: item.label }}
@@ -94,7 +95,7 @@ export default function DashboardLayout({
               <span className="text-xs text-muted-foreground">usuario@email.com</span>
             </div>
           </div>
-          <Link href="/" passHref>
+          <Link href="/login">
              <SidebarMenuButton tooltip={{ children: 'Sair' }}>
                 <LogOut className="h-5 w-5" />
                 <span>Sair</span>
