@@ -4,11 +4,25 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon } from "lucide-react";
-import { users } from "@/lib/auth"; // Mock users
-import { getAllBets } from "@/lib/data"; // Mock bets
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle } from "lucide-react";
+import { users } from "@/lib/auth";
+import { getAllBets, cancelBet } from "@/lib/data";
 import { Bet } from "@/lib/types";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { cn } from "@/lib/utils";
 
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string, icon: React.ElementType, description?: string }) => (
@@ -26,15 +40,47 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string, va
 
 
 export default function AdminPage() {
+    const { toast } = useToast();
     const [allBets, setAllBets] = useState<Bet[]>([]);
+    
+    // Function to fetch or refresh bets
+    const refreshBets = () => {
+         setAllBets(getAllBets());
+    }
 
     useEffect(() => {
-        setAllBets(getAllBets());
+        refreshBets();
     }, []);
+
+    const handleCancelBet = (betId: string) => {
+        try {
+            const updatedBet = cancelBet(betId);
+            if (updatedBet) {
+                toast({
+                    title: "Aposta Cancelada!",
+                    description: `A aposta ${betId} foi cancelada com sucesso e o valor retornado ao usuário.`,
+                    variant: "default",
+                });
+                refreshBets(); // Refresh the list to show updated status
+            } else {
+                 toast({
+                    title: "Erro",
+                    description: "Não foi possível cancelar a aposta.",
+                    variant: "destructive",
+                });
+            }
+        } catch (error: any) {
+             toast({
+                title: "Erro",
+                description: error.message || "Ocorreu um erro ao cancelar a aposta.",
+                variant: "destructive",
+            });
+        }
+    };
 
     const totalUserBalance = users.reduce((acc, user) => acc + user.balance, 0);
     const totalUsers = users.length;
-    const totalCambistas = users.filter(u => u.role === 'admin').length; // Assuming admins are "cambistas"
+    const totalCambistas = users.filter(u => u.role === 'admin').length; 
 
     // Mock data for other stats
     const bankBalance = 50000; 
@@ -100,7 +146,7 @@ export default function AdminPage() {
             <span>Histórico Geral de Apostas</span>
           </CardTitle>
           <CardDescription>
-            Visualize todas as apostas realizadas no sistema.
+            Visualize e gerencie todas as apostas realizadas no sistema.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -113,22 +159,25 @@ export default function AdminPage() {
                   <TableHead>Data</TableHead>
                   <TableHead>Concurso</TableHead>
                   <TableHead>Aposta</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="text-right">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {allBets.map((bet) => {
                     const betUser = users.find(u => u.id === bet.userId);
+                    const isCancelled = bet.status === 'cancelled';
                     return (
-                        <TableRow key={bet.id}>
+                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50 bg-destructive/10")}>
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{betUser?.name || 'Usuário Deletado'}</span>
-                                    <span className="text-xs text-muted-foreground">{betUser?.email}</span>
+                                    <span className="text-xs">{betUser?.email}</span>
                                 </div>
                             </TableCell>
                             <TableCell className="font-mono text-xs">
-                                <Badge variant="outline">{bet.pouleId}</Badge>
+                                <Badge variant={isCancelled ? "secondary" : "outline"}>{bet.pouleId}</Badge>
                             </TableCell>
                             <TableCell>
                                 <div className="flex items-center gap-2">
@@ -139,7 +188,7 @@ export default function AdminPage() {
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{bet.extractionName} - {bet.contestName}</span>
-                                    <span className="text-sm text-muted-foreground flex items-center gap-1">
+                                    <span className="text-sm flex items-center gap-1">
                                         <Clock className="h-3 w-3"/>
                                         {bet.contestTime}
                                     </span>
@@ -148,7 +197,7 @@ export default function AdminPage() {
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span className="font-semibold">{bet.betType}</span>
-                                    <div className="flex items-center gap-2 text-muted-foreground">
+                                    <div className="flex items-center gap-2">
                                         <Hash className="h-3 w-3"/> 
                                         <span>{bet.numbers}</span>
                                         <Tag className="h-3 w-3"/>
@@ -156,11 +205,38 @@ export default function AdminPage() {
                                     </div>
                                 </div>
                             </TableCell>
-                            <TableCell className="text-right font-bold text-primary">
+                             <TableCell>
+                                <Badge variant={isCancelled ? "destructive" : "default"} className="flex items-center gap-1 w-fit">
+                                    {isCancelled ? <Ban className="h-3 w-3"/> : <CheckCircle className="h-3 w-3"/>}
+                                    <span>{isCancelled ? 'Cancelada' : 'Ativa'}</span>
+                                </Badge>
+                             </TableCell>
+                            <TableCell className={cn("text-right font-bold", !isCancelled && "text-primary")}>
                                 <div className="flex items-center justify-end gap-1">
                                     <CircleDollarSign className="h-4 w-4" />
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                                 </div>
+                            </TableCell>
+                             <TableCell className="text-right">
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                     <Button variant="destructive" size="sm" disabled={isCancelled}>Cancelar</Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Confirmar Cancelamento</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        Tem certeza que deseja cancelar esta aposta? Esta ação não pode ser desfeita. O valor de R$ {bet.amount.toFixed(2)} será estornado para o saldo do usuário {betUser?.name}.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Voltar</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleCancelBet(bet.id)}>
+                                        Confirmar
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
                             </TableCell>
                         </TableRow>
                     )

@@ -1,4 +1,5 @@
 import type { Extraction, AnimalGroup, Result, Bet } from './types';
+import { users, updateUserBalance } from './auth';
 
 export const extractions: Extraction[] = [
   {
@@ -132,14 +133,14 @@ export const results: Result[] = [
 
 // Mock database for bets
 let bets: Bet[] = [
-    { id: 'bet-0', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Milhar', prizeRange: '1', numbers: '1234', amount: 1, createdAt: new Date(new Date().setDate(new Date().getDate() -1))},
-    { id: 'bet-1', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Centena', prizeRange: '1-5', numbers: '456', amount: 0.5, createdAt: new Date(new Date().setDate(new Date().getDate() -1)) },
-    { id: 'bet-2', pouleId: 'POULE-DEMO-2', userId: '1', extractionId: 'lk_goias', extractionName: 'LK Goiás', contestId: 'lk-11', contestName: 'LK', contestTime: '11:20', betType: 'Grupo', prizeRange: '1', numbers: '15', amount: 10, createdAt: new Date() },
+    { id: 'bet-0', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Milhar', prizeRange: '1', numbers: '1234', amount: 1, createdAt: new Date(new Date().setDate(new Date().getDate() -1)), status: 'active'},
+    { id: 'bet-1', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Centena', prizeRange: '1-5', numbers: '456', amount: 0.5, createdAt: new Date(new Date().setDate(new Date().getDate() -1)), status: 'active' },
+    { id: 'bet-2', pouleId: 'POULE-DEMO-2', userId: '1', extractionId: 'lk_goias', extractionName: 'LK Goiás', contestId: 'lk-11', contestName: 'LK', contestTime: '11:20', betType: 'Grupo', prizeRange: '1', numbers: '15', amount: 10, createdAt: new Date(), status: 'active' },
 ];
 let betIdCounter = 3;
 
 
-export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[]): { pouleId: string } {
+export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): { pouleId: string } {
     const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
     const createdAt = new Date();
 
@@ -149,12 +150,41 @@ export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[])
             id: `bet-${betIdCounter++}`,
             pouleId: pouleId,
             createdAt: createdAt,
+            status: 'active'
         };
         bets.push(newBet);
     });
     
     console.log('Saved Bets:', bets);
     return { pouleId };
+}
+
+export function cancelBet(betId: string): Bet | null {
+    const betIndex = bets.findIndex(b => b.id === betId);
+    if (betIndex === -1) {
+        console.error("Aposta não encontrada para cancelamento.");
+        return null;
+    }
+
+    const betToCancel = bets[betIndex];
+    if (betToCancel.status === 'cancelled') {
+        console.warn("Aposta já está cancelada.");
+        return betToCancel;
+    }
+
+    const user = users.find(u => u.id === betToCancel.userId);
+    if (!user) {
+        console.error("Usuário da aposta não encontrado.");
+        return null;
+    }
+
+    // Return the amount to user's balance
+    updateUserBalance(user.id, user.balance + betToCancel.amount);
+
+    // Update bet status
+    bets[betIndex].status = 'cancelled';
+    
+    return bets[betIndex];
 }
 
 export function getBetsByUserId(userId: string): Bet[] {

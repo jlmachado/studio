@@ -209,11 +209,11 @@ function NewBetForm() {
     }
     
     try {
-        const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[] = [];
+        const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
 
         numbers.forEach(numberLine => {
             selectedContests.forEach(({ extractionName, contest }) => {
-                const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId'> = {
+                const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
                     userId: user.id,
                     extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
                     extractionName: extractionName,
