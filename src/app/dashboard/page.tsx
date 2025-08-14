@@ -29,6 +29,48 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1">
+             <Card className="h-full flex flex-col">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <PlusCircle />
+                        <span>Nova Aposta</span>
+                    </CardTitle>
+                    <CardDescription>
+                        Pronto para tentar a sorte? Clique abaixo para fazer uma nova aposta.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow flex items-center justify-center">
+                     <Button asChild size="lg">
+                        <Link href="/dashboard/new-bet">Fazer Nova Aposta</Link>
+                    </Button>
+                </CardContent>
+             </Card>
+          </div>
+          <div className="lg:col-span-2">
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                         <PawPrint />
+                        <span>Grupos de Animais</span>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {animalGroups.map((group) => (
+                            <div key={group.group} className="flex flex-col items-center p-2 rounded-md bg-muted/50">
+                                <span className="font-bold text-lg">{String(group.group).padStart(2, '0')}</span>
+                                <span className="text-sm">{group.animal}</span>
+                                <span className="text-xs text-muted-foreground">{group.numbers.join(', ')}</span>
+                            </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+          </div>
+      </div>
+
       <section>
          <div className="flex items-center justify-between mb-4">
             <h2 className="text-3xl font-bold font-headline text-primary">
@@ -94,49 +136,6 @@ export default function DashboardPage() {
             ))}
         </Tabs>
       </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
-             <Card className="h-full flex flex-col">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <PlusCircle />
-                        <span>Nova Aposta</span>
-                    </CardTitle>
-                    <CardDescription>
-                        Pronto para tentar a sorte? Clique abaixo para fazer uma nova aposta.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex-grow flex items-center justify-center">
-                     <Button asChild size="lg">
-                        <Link href="/dashboard/new-bet">Fazer Nova Aposta</Link>
-                    </Button>
-                </CardContent>
-             </Card>
-          </div>
-          <div className="lg:col-span-2">
-             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                         <PawPrint />
-                        <span>Grupos de Animais</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {animalGroups.map((group) => (
-                            <div key={group.group} className="flex flex-col items-center p-2 rounded-md bg-muted/50">
-                                <span className="font-bold text-lg">{String(group.group).padStart(2, '0')}</span>
-                                <span className="text-sm">{group.animal}</span>
-                                <span className="text-xs text-muted-foreground">{group.numbers.join(', ')}</span>
-                            </div>
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
-          </div>
-      </div>
-
     </div>
   );
 }
