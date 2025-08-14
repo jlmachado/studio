@@ -25,36 +25,6 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <section>
-        <h1 className="text-3xl font-bold font-headline text-primary mb-4">
-          Próximos Concursos
-        </h1>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {contests.map((contest) => (
-            <Card
-              key={contest.id}
-              className="flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:border-primary"
-            >
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-2xl">
-                  <Clock className="text-primary" />
-                  {contest.name}
-                </CardTitle>
-                <CardDescription>Sorteio às {contest.time}</CardDescription>
-              </CardHeader>
-              <CardFooter>
-                <Link
-                  href={`/dashboard/new-bet?contest=${contest.id}`}
-                  className="w-full"
-                >
-                  <Button className="w-full font-bold">Apostar</Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section>
         <h2 className="text-3xl font-bold font-headline text-primary mb-4">
           Grupos de Animais
         </h2>
@@ -63,25 +33,25 @@ export default function DashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[80px]">Grupo</TableHead>
-                  <TableHead>Animal</TableHead>
-                  <TableHead className="text-right">Números</TableHead>
+                  <TableHead className="w-[60px] text-xs">Grupo</TableHead>
+                  <TableHead className="text-xs">Animal</TableHead>
+                  <TableHead className="text-right text-xs">Números</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {animalGroups.map((group) => (
                   <TableRow key={group.group}>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium text-xs py-2 px-3">
                       {String(group.group).padStart(2, '0')}
                     </TableCell>
-                    <TableCell className="flex items-center gap-2">
+                    <TableCell className="flex items-center gap-2 text-xs py-2 px-3">
                       <PawPrint className="h-4 w-4 text-primary" />
                       <span className="font-semibold">{group.animal}</span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right text-xs py-2 px-3">
                       <div className="flex gap-1 justify-end">
                         {group.numbers.map((num) => (
-                           <Badge variant="secondary" key={num} className="font-mono text-xs">{num}</Badge>
+                           <Badge variant="secondary" key={num} className="font-mono text-xs p-1">{num}</Badge>
                         ))}
                       </div>
                     </TableCell>
