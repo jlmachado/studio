@@ -37,18 +37,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 
-const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string, icon: React.ElementType, description?: string }) => (
-    <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            <Icon className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-            <div className="text-2xl font-bold">{value}</div>
-            {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </CardContent>
-    </Card>
-);
+const StatCard = ({ title, value, icon: Icon, description, href }: { title: string, value: string, icon: React.ElementType, description?: string, href?: string }) => {
+    const cardContent = (
+        <Card className="h-full transition-all hover:bg-card/90 hover:shadow-md">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{title}</CardTitle>
+                <Icon className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{value}</div>
+                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            </CardContent>
+        </Card>
+    );
+
+    if (href) {
+        return <Link href={href} className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg">{cardContent}</Link>;
+    }
+
+    return cardContent;
+};
 
 function DischargeModal() {
     const { toast } = useToast();
@@ -203,6 +211,7 @@ export default function AdminPage() {
                 value={totalDischargedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={SendToBack}
                 description="Soma das apostas descarregadas"
+                href="/descarga"
             />
             <StatCard 
                 title="Usuários Ativos"
