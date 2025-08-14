@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,11 +10,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { extractions, betTypes, saveBet } from '@/lib/data';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { ArrowLeft, Wallet, Calendar, Clock } from 'lucide-react';
 import Link from 'next/link';
-import { User, Bet } from '@/lib/types';
+import { User, Bet, Contest } from '@/lib/types';
 import { updateUserBalance } from '@/lib/auth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const prizeRanges = [
     { value: '1', label: '1º' },
@@ -24,13 +26,22 @@ const prizeRanges = [
     { value: '1-5', label: '1º ao 5º' },
 ];
 
+// Helper function to check if a contest time has passed for today
+const hasTimePassed = (time: string): boolean => {
+    const now = new Date();
+    const [hours, minutes] = time.split(':').map(Number);
+    const contestDate = new Date();
+    contestDate.setHours(hours, minutes, 0, 0);
+    return now > contestDate;
+};
+
+
 function NewBetForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
 
-  const [selectedExtraction, setSelectedExtraction] = useState('');
-  const [selectedTime, setSelectedTime] = useState('');
+  const [selectedContests, setSelectedContests] = useState<Map<string, {extractionName: string, contest: Contest}>>(new Map());
   const [betType, setBetType] = useState('');
   const [prizeRange, setPrizeRange] = useState('');
   const [numbers, setNumbers] = useState('');
@@ -41,15 +52,20 @@ function NewBetForm() {
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     } else {
-        // Redirect to login if no user is found
         router.push('/login');
     }
   }, [router]);
 
+  const handleContestSelection = (checked: boolean, extractionId: string, extractionName: string, contest: Contest) => {
+    const newSelection = new Map(selectedContests);
+    const contestKey = `${extractionId}-${contest.id}`;
 
-  const handleExtractionChange = (value: string) => {
-    setSelectedExtraction(value);
-    setSelectedTime(''); // Reset time when extraction changes
+    if (checked) {
+        newSelection.set(contestKey, { extractionName, contest });
+    } else {
+        newSelection.delete(contestKey);
+    }
+    setSelectedContests(newSelection);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -58,62 +74,65 @@ function NewBetForm() {
         toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
         return;
     }
-
-    const betAmount = parseFloat(amount);
-    if (isNaN(betAmount) || betAmount <= 0) {
-        toast({ title: "Valor Inválido", description: "Por favor, insira um valor de aposta válido.", variant: "destructive" });
+    
+    if (selectedContests.size === 0) {
+        toast({ title: "Nenhum Concurso", description: "Por favor, selecione pelo menos um concurso.", variant: "destructive" });
         return;
     }
 
-    if (user.balance < betAmount) {
-        toast({ title: "Saldo Insuficiente", description: "Você não tem saldo suficiente para esta aposta.", variant: "destructive" });
+    const betAmountPerContest = parseFloat(amount);
+    if (isNaN(betAmountPerContest) || betAmountPerContest <= 0) {
+        toast({ title: "Valor Inválido", description: "Por favor, insira um valor de aposta válido por concurso.", variant: "destructive" });
         return;
     }
     
-    const currentExtraction = extractions.find(e => e.id === selectedExtraction);
-    const selectedContest = currentExtraction?.contests.find(c => c.id === selectedTime);
+    const totalBetAmount = betAmountPerContest * selectedContests.size;
+
+    if (user.balance < totalBetAmount) {
+        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${user.balance.toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
+        return;
+    }
+    
     const selectedBetType = betTypes.find(bt => bt.value === betType);
     
-    if (!currentExtraction || !selectedContest || !selectedBetType || !prizeRange || !numbers) {
+    if (!selectedBetType || !prizeRange || !numbers) {
         toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os campos da aposta.", variant: "destructive" });
         return;
     }
 
     try {
-        const newBetData: Omit<Bet, 'id' | 'createdAt'> = {
-            userId: user.id,
-            extractionId: currentExtraction.id,
-            extractionName: currentExtraction.name,
-            contestId: selectedContest.id,
-            contestName: selectedContest.name,
-            contestTime: selectedContest.time,
-            betType: selectedBetType.label,
-            prizeRange,
-            numbers,
-            amount: betAmount,
-        };
+        let successfulBets = 0;
+        let lastPouleId = '';
 
-        const savedBet = saveBet(newBetData);
+        selectedContests.forEach(({ extractionName, contest }) => {
+            const newBetData: Omit<Bet, 'id' | 'createdAt'> = {
+                userId: user.id,
+                extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
+                extractionName: extractionName,
+                contestId: contest.id,
+                contestName: contest.name,
+                contestTime: contest.time,
+                betType: selectedBetType.label,
+                prizeRange,
+                numbers,
+                amount: betAmountPerContest,
+            };
+            const savedBet = saveBet(newBetData);
+            lastPouleId = savedBet.id;
+            successfulBets++;
+        });
         
-        const newBalance = user.balance - betAmount;
+        const newBalance = user.balance - totalBetAmount;
         const updatedUser = updateUserBalance(user.id, newBalance);
         sessionStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
 
         toast({
-          title: "Aposta Realizada com Sucesso!",
-          description: `Poule: ${savedBet.id}. Boa sorte!`,
+          title: "Aposta(s) Realizada(s) com Sucesso!",
+          description: `${successfulBets} aposta(s) criada(s). Última poule: ${lastPouleId}. Boa sorte!`,
           variant: "default",
         });
         
-        // Reset form
-        setSelectedExtraction('');
-        setSelectedTime('');
-        setBetType('');
-        setPrizeRange('');
-        setNumbers('');
-        setAmount('');
-
         router.push('/dashboard/my-bets');
 
     } catch(error) {
@@ -122,8 +141,7 @@ function NewBetForm() {
     }
   };
   
-  const currentExtraction = extractions.find(e => e.id === selectedExtraction);
-  const selectedContest = currentExtraction?.contests.find(c => c.id === selectedTime);
+  const totalAmount = (parseFloat(amount) || 0) * selectedContests.size;
 
   return (
     <div className="flex flex-col gap-8">
@@ -138,10 +156,7 @@ function NewBetForm() {
         <CardHeader>
           <CardTitle>Configuração da Aposta</CardTitle>
           <CardDescription>
-            {selectedContest && currentExtraction
-              ? `Você está apostando no concurso ${currentExtraction.name} - ${selectedContest.name} às ${selectedContest.time}.`
-              : "Selecione os detalhes da sua aposta abaixo."
-            }
+            Selecione os concursos e preencha os detalhes da sua aposta.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -155,35 +170,44 @@ function NewBetForm() {
                 </Alert>
             )}
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="extraction">Extração</Label>
-                <Select onValueChange={handleExtractionChange} value={selectedExtraction} required>
-                  <SelectTrigger id="extraction">
-                    <SelectValue placeholder="Selecione a extração" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {extractions.map(ext => (
-                      <SelectItem key={ext.id} value={ext.id}>{ext.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="contest-time">Horário</Label>
-                <Select onValueChange={setSelectedTime} value={selectedTime} disabled={!selectedExtraction} required>
-                  <SelectTrigger id="contest-time">
-                    <SelectValue placeholder="Selecione o horário" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {currentExtraction?.contests.map(contest => (
-                      <SelectItem key={contest.id} value={contest.id}>{`${contest.name} (${contest.time})`}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            
+            <div className="space-y-2">
+                <Label>Concursos</Label>
+                <Card className="p-4">
+                   <Accordion type="multiple" className="w-full">
+                        {extractions.map(extraction => (
+                            <AccordionItem value={extraction.id} key={extraction.id}>
+                                <AccordionTrigger className="font-semibold text-base">{extraction.name}</AccordionTrigger>
+                                <AccordionContent>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-2">
+                                    {extraction.contests.map(contest => {
+                                        const contestKey = `${extraction.id}-${contest.id}`;
+                                        const isDisabled = hasTimePassed(contest.time);
+                                        return (
+                                            <div key={contestKey} className={cn("flex items-center space-x-2", isDisabled && "text-muted-foreground cursor-not-allowed")}>
+                                                <Checkbox 
+                                                    id={contestKey}
+                                                    onCheckedChange={(checked) => handleContestSelection(Boolean(checked), extraction.id, extraction.name, contest)}
+                                                    disabled={isDisabled}
+                                                />
+                                                <label
+                                                    htmlFor={contestKey}
+                                                    className={cn("text-sm font-medium leading-none", isDisabled ? "cursor-not-allowed" : "cursor-pointer")}
+                                                >
+                                                    {contest.name} ({contest.time})
+                                                </label>
+                                            </div>
+                                        )
+                                    })}
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </Card>
+                <p className="text-xs text-muted-foreground">Selecione um ou mais concursos. Horários que já passaram estão desabilitados.</p>
             </div>
+
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -221,11 +245,23 @@ function NewBetForm() {
             </div>
             
             <div className="space-y-2">
-                <Label htmlFor="amount">Valor (R$)</Label>
+                <Label htmlFor="amount">Valor por Aposta (R$)</Label>
                 <Input id="amount" type="number" placeholder="1,00" step="0.01" min="0.01" value={amount} onChange={e => setAmount(e.target.value)} required />
             </div>
 
-            <Button type="submit" className="w-full font-bold text-lg" disabled={!user}>Confirmar Aposta</Button>
+            {selectedContests.size > 0 && amount && (
+                <Alert className='border-primary/50 text-primary'>
+                    <Wallet className="h-4 w-4 text-primary" />
+                    <AlertTitle className="text-primary">Resumo da Aposta</AlertTitle>
+                    <AlertDescription className="font-bold text-lg">
+                        {selectedContests.size} concurso(s) x R$ {parseFloat(amount).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0}>
+                Confirmar Aposta{selectedContests.size > 1 ? 's' : ''}
+            </Button>
           </form>
         </CardContent>
       </Card>
@@ -240,3 +276,5 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
+
+    
