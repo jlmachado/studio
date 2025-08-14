@@ -13,6 +13,14 @@ import { extractions, betTypes } from '@/lib/data';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
+const prizeRanges = [
+    { value: '1', label: '1º' },
+    { value: '1-2', label: '1º ao 2º' },
+    { value: '1-3', label: '1º ao 3º' },
+    { value: '1-4', label: '1º ao 4º' },
+    { value: '1-5', label: '1º ao 5º' },
+];
+
 function NewBetForm() {
   const router = useRouter();
   const { toast } = useToast();
@@ -96,18 +104,33 @@ function NewBetForm() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="bet-type">Tipo de Aposta</Label>
-              <Select required>
-                <SelectTrigger id="bet-type">
-                  <SelectValue placeholder="Selecione um tipo de aposta" />
-                </SelectTrigger>
-                <SelectContent>
-                  {betTypes.map(type => (
-                    <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                <Label htmlFor="bet-type">Tipo de Aposta</Label>
+                <Select required>
+                    <SelectTrigger id="bet-type">
+                    <SelectValue placeholder="Selecione um tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {betTypes.map(type => (
+                        <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="prize-range">Prêmio</Label>
+                    <Select required>
+                        <SelectTrigger id="prize-range">
+                        <SelectValue placeholder="Selecione o prêmio" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {prizeRanges.map(range => (
+                            <SelectItem key={range.value} value={range.value}>{range.label}</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
 
             <div className="space-y-2">
