@@ -61,7 +61,7 @@ export default function AdminLayout({
       icon: Users,
     },
     {
-      href: '/admin/create-lottery',
+      href: '/admin/lotteries',
       label: 'Loterias',
       icon: ListTodo,
     },
