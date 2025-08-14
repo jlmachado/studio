@@ -25,6 +25,8 @@ import {
   Shield,
   LogOut,
   Wallet,
+  DollarSign,
+  History,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -50,6 +52,16 @@ export default function DashboardLayout({
       href: '/dashboard',
       label: 'Painel',
       icon: LayoutDashboard,
+    },
+    {
+        href: '/dashboard/add-balance',
+        label: 'Adicionar Saldo',
+        icon: DollarSign,
+    },
+    {
+        href: '/dashboard/history',
+        label: 'Histórico',
+        icon: History,
     },
     {
       href: '/dashboard/new-bet',
