@@ -88,6 +88,7 @@ export const betTypes = [
     { value: 'grupo', label: 'Grupo (18)' },
     { value: 'terno_de_grupo', label: 'Terno de Grupo (2.000)' },
     { value: 'duque_de_grupo', label: 'Duque de Grupo (150)' },
+    { value: 'passe_seco', label: 'Passe Seco (70)' },
     { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)' },
     { value: 'duque_de_dezena', label: 'Duque de Dezena (200)' },
     { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)' },

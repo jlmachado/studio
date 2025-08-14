@@ -92,6 +92,7 @@ function NewBetForm() {
                  const ternoGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                  return ternoGroups.length === 3 && ternoGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
             case 'duque_de_grupo':
+            case 'passe_seco':
             case 'passe_vai_vem':
                 const duqueGroups = trimmedValue.split(/[\s,]+/).map(n => n.trim());
                 return duqueGroups.length === 2 && duqueGroups.every(g => singleNumberRegex.test(g) && g.length > 0 && g.length <= 2 && parseInt(g) >= 1 && parseInt(g) <= 25);
