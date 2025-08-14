@@ -8,8 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User } from '@/lib/types';
 import { getUsers } from '@/lib/auth';
-import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet } from 'lucide-react';
+import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -26,6 +27,8 @@ export default function UsersPage() {
     switch (role) {
       case 'admin':
         return <Badge variant="destructive" className="flex items-center gap-1 w-fit"><Shield className="h-3 w-3" /> <span>Admin</span></Badge>;
+      case 'cambista':
+        return <Badge className="flex items-center gap-1 w-fit bg-blue-600 text-white"><UserPlus className="h-3 w-3" /> <span>Cambista</span></Badge>;
       case 'discharge':
         return <Badge variant="secondary" className="flex items-center gap-1 w-fit bg-orange-500 text-white"><span>Descarga</span></Badge>;
       case 'user':
@@ -41,7 +44,12 @@ export default function UsersPage() {
           <Users />
           Gerenciar Usuários
         </h1>
-        {/* Adicionar botão de novo usuário se necessário no futuro */}
+        <Button asChild>
+            <Link href="/admin/create-user">
+                <UserPlus className="mr-2 h-4 w-4"/>
+                Criar Usuário
+            </Link>
+        </Button>
       </div>
 
       <Card>
@@ -59,6 +67,7 @@ export default function UsersPage() {
                 <TableHead>Email</TableHead>
                 <TableHead>Função</TableHead>
                 <TableHead>Saldo</TableHead>
+                <TableHead>Comissão</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -74,11 +83,23 @@ export default function UsersPage() {
                         <span>{user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                     </div>
                   </TableCell>
+                  <TableCell>
+                    {user.role === 'cambista' ? (
+                       <div className="flex items-center gap-1 font-mono text-blue-400">
+                         <Percent className="h-3 w-3"/>
+                         <span>{user.commission?.toFixed(2)}%</span>
+                       </div>
+                    ) : (
+                        <span className='text-muted-foreground'>N/A</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">
-                      <Button variant="outline" size="sm">
-                        <Edit className="mr-2 h-3 w-3" />
-                        Editar
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/admin/create-user?id=${user.id}`}>
+                          <Edit className="mr-2 h-3 w-3" />
+                          Editar
+                        </Link>
                       </Button>
                       <Button variant="destructive" size="sm">
                         <Trash2 className="mr-2 h-3 w-3" />

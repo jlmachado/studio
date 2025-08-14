@@ -28,7 +28,8 @@ import {
   History,
   Trophy,
   FileOutput,
-  ArrowLeft
+  ArrowLeft,
+  UserPlus
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -59,6 +60,11 @@ export default function AdminLayout({
       href: '/admin/users',
       label: 'Usuários',
       icon: Users,
+    },
+     {
+      href: '/admin/create-user',
+      label: 'Criar Usuário',
+      icon: UserPlus,
     },
     {
       href: '/admin/lotteries',
