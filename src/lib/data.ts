@@ -1,4 +1,4 @@
-import type { Extraction, AnimalGroup } from './types';
+import type { Extraction, AnimalGroup, Result } from './types';
 
 export const extractions: Extraction[] = [
   {
@@ -69,6 +69,17 @@ export const animalGroups: AnimalGroup[] = [
   { group: 25, animal: 'Vaca', numbers: ['97', '98', '99', '00'] },
 ];
 
+function findGroup(number: string): AnimalGroup {
+    const lastTwoDigits = number.slice(-2);
+    const group = animalGroups.find(g => g.numbers.includes(lastTwoDigits));
+    if (!group) {
+        // Handle the '00' case for group 25
+        if (lastTwoDigits === '00') return animalGroups[24];
+        throw new Error(`Group not found for number ${number}`);
+    }
+    return group;
+}
+
 export const betTypes = [
     { value: 'milhar', label: 'Milhar' },
     { value: 'centena', label: 'Centena' },
@@ -78,3 +89,39 @@ export const betTypes = [
     { value: 'terno_de_grupo', label: 'Terno de Grupo' },
     { value: 'passe', label: 'Passe' },
 ]
+
+export const results: Result[] = [
+  {
+    extractionId: 'rio',
+    contestId: 'ptm-rio-11',
+    prizes: [
+      { prize: 1, number: '4568', ...findGroup('4568') },
+      { prize: 2, number: '1234', ...findGroup('1234') },
+      { prize: 3, number: '7890', ...findGroup('7890') },
+      { prize: 4, number: '3456', ...findGroup('3456') },
+      { prize: 5, number: '9876', ...findGroup('9876') },
+    ]
+  },
+  {
+    extractionId: 'rio',
+    contestId: 'pt-rio',
+     prizes: [
+      { prize: 1, number: '1122', ...findGroup('1122') },
+      { prize: 2, number: '3344', ...findGroup('3344') },
+      { prize: 3, number: '5566', ...findGroup('5566') },
+      { prize: 4, number: '7788', ...findGroup('7788') },
+      { prize: 5, number: '9900', ...findGroup('9900') },
+    ]
+  },
+  {
+    extractionId: 'lk_goias',
+    contestId: 'lk-11',
+    prizes: [
+        { prize: 1, number: '8877', ...findGroup('8877') },
+        { prize: 2, number: '6655', ...findGroup('6655') },
+        { prize: 3, number: '4433', ...findGroup('4433') },
+        { prize: 4, number: '2211', ...findGroup('2211') },
+        { prize: 5, number: '0099', ...findGroup('0099') },
+    ]
+  }
+];

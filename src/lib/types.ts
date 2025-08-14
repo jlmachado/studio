@@ -31,3 +31,16 @@ export type User = {
   email: string;
   role: 'admin' | 'user';
 }
+
+export type Prize = {
+  prize: number;
+  number: string;
+  group: number;
+  animal: string;
+};
+
+export type Result = {
+  extractionId: string;
+  contestId: string;
+  prizes: Prize[];
+};
