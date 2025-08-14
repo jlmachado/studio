@@ -3,13 +3,6 @@ import { User } from './types';
 import { db } from './firebase';
 import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
 
-// In a real application, you would fetch this from a database.
-// This is now a seed/initial data if the users collection is empty.
-export const initialUsers: User[] = [
-  { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', password: '123456', role: 'admin', balance: 1000.00 }
-];
-
-
 /**
  * Mock login function.
  * @param email The user's email.
@@ -83,6 +76,7 @@ export async function getUsers(): Promise<User[]> {
     const querySnapshot = await getDocs(usersRef);
     return querySnapshot.docs.map(doc => {
         const data = doc.data();
+        // Firebase documents might not have a password field, handle that
         const { password, ...userWithoutPassword } = data;
         return { ...userWithoutPassword, id: doc.id } as User;
     });
