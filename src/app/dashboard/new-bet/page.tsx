@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
@@ -81,13 +81,19 @@ function NewBetForm() {
         return;
     }
 
-    const betAmountPerContest = parseFloat(amount);
-    if (isNaN(betAmountPerContest) || betAmountPerContest <= 0) {
-        toast({ title: "Valor Inválido", description: "Por favor, insira um valor de aposta válido por concurso.", variant: "destructive" });
+    const betAmountPerLine = parseFloat(amount);
+    if (isNaN(betAmountPerLine) || betAmountPerLine <= 0) {
+        toast({ title: "Valor Inválido", description: "Por favor, insira um valor de aposta válido por linha.", variant: "destructive" });
         return;
     }
     
-    const totalBetAmount = betAmountPerContest * selectedContests.size;
+    const numberLines = numbers.split('\n').filter(line => line.trim() !== '');
+    if (numberLines.length === 0) {
+        toast({ title: "Números Inválidos", description: "Por favor, insira pelo menos um número ou grupo.", variant: "destructive" });
+        return;
+    }
+
+    const totalBetAmount = betAmountPerLine * numberLines.length * selectedContests.size;
 
     if (user.balance < totalBetAmount) {
         toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${user.balance.toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
@@ -96,7 +102,7 @@ function NewBetForm() {
     
     const selectedBetType = betTypes.find(bt => bt.value === betType);
     
-    if (!selectedBetType || !prizeRange || !numbers) {
+    if (!selectedBetType || !prizeRange) {
         toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os campos da aposta.", variant: "destructive" });
         return;
     }
@@ -105,22 +111,24 @@ function NewBetForm() {
         let successfulBets = 0;
         let lastPouleId = '';
 
-        selectedContests.forEach(({ extractionName, contest }) => {
-            const newBetData: Omit<Bet, 'id' | 'createdAt'> = {
-                userId: user.id,
-                extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
-                extractionName: extractionName,
-                contestId: contest.id,
-                contestName: contest.name,
-                contestTime: contest.time,
-                betType: selectedBetType.label,
-                prizeRange,
-                numbers,
-                amount: betAmountPerContest,
-            };
-            const savedBet = saveBet(newBetData);
-            lastPouleId = savedBet.id;
-            successfulBets++;
+        numberLines.forEach(numberLine => {
+            selectedContests.forEach(({ extractionName, contest }) => {
+                const newBetData: Omit<Bet, 'id' | 'createdAt'> = {
+                    userId: user.id,
+                    extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
+                    extractionName: extractionName,
+                    contestId: contest.id,
+                    contestName: contest.name,
+                    contestTime: contest.time,
+                    betType: selectedBetType.label,
+                    prizeRange,
+                    numbers: numberLine.trim(),
+                    amount: betAmountPerLine,
+                };
+                const savedBet = saveBet(newBetData);
+                lastPouleId = savedBet.id;
+                successfulBets++;
+            });
         });
         
         const newBalance = user.balance - totalBetAmount;
@@ -142,7 +150,9 @@ function NewBetForm() {
     }
   };
   
-  const totalAmount = (parseFloat(amount) || 0) * selectedContests.size;
+  const numberLinesCount = numbers.split('\n').filter(line => line.trim() !== '').length;
+  const totalAmount = (parseFloat(amount) || 0) * (numberLinesCount || 1) * selectedContests.size;
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -157,7 +167,7 @@ function NewBetForm() {
         <CardHeader>
           <CardTitle>Configuração da Aposta</CardTitle>
           <CardDescription>
-            Selecione os concursos e preencha os detalhes da sua aposta.
+            Selecione os concursos, preencha os detalhes e o valor da sua aposta.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -241,13 +251,15 @@ function NewBetForm() {
 
             <div className="space-y-2">
               <Label htmlFor="numbers">Números / Grupos</Label>
-              <Input id="numbers" placeholder="ex: 1234 ou 05, 12" value={numbers} onChange={e => setNumbers(e.target.value)} required />
-              <p className="text-xs text-muted-foreground">Insira os números de acordo com o tipo de aposta.</p>
+              <Textarea id="numbers" placeholder="Um jogo por linha. Ex:&#10;1234&#10;05, 12" value={numbers} onChange={e => setNumbers(e.target.value)} required />
+              <p className="text-xs text-muted-foreground">Insira um número/grupo por linha. O valor será multiplicado por cada linha.</p>
             </div>
             
             <div className="space-y-2">
-                <Label htmlFor="amount">Valor por Aposta (R$)</Label>
-                <Input id="amount" type="number" placeholder="1,00" step="0.01" min="0.01" value={amount} onChange={e => setAmount(e.target.value)} required />
+                <Label htmlFor="amount">Valor por Linha (R$)</Label>
+                <input id="amount" type="number" placeholder="1,00" step="0.01" min="0.01" value={amount} onChange={e => setAmount(e.target.value)} required 
+                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                />
             </div>
 
             {selectedContests.size > 0 && amount && (
@@ -255,13 +267,14 @@ function NewBetForm() {
                     <Wallet className="h-4 w-4 text-primary" />
                     <AlertTitle className="text-primary">Resumo da Aposta</AlertTitle>
                     <AlertDescription className="font-bold text-lg">
-                        {selectedContests.size} concurso(s) x R$ {parseFloat(amount).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
+                       {numberLinesCount > 0 ? `${numberLinesCount} linha(s) x ` : ''}
+                       {selectedContests.size} concurso(s) x R$ {parseFloat(amount).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
                     </AlertDescription>
                 </Alert>
             )}
 
             <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0}>
-                Confirmar Aposta{selectedContests.size > 1 ? 's' : ''}
+                Confirmar Aposta{selectedContests.size > 1 || (numberLinesCount > 1) ? 's' : ''}
             </Button>
           </form>
         </CardContent>
@@ -277,5 +290,3 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
-
-    
