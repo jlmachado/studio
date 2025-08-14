@@ -132,6 +132,11 @@ function NewBetForm() {
         const betTypeInfo = betTypes.find(bt => bt.value === betType);
         if (!betTypeInfo) return;
 
+        // For "grupo", don't auto-add, wait for Enter/Space
+        if (betType === 'grupo') {
+            return;
+        }
+
         const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
         
         // Auto-add when full combination is typed for specific types
@@ -145,7 +150,7 @@ function NewBetForm() {
 
 
     const handleNumberInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter' && inputValue.trim() !== '') {
+        if ((e.key === 'Enter' || e.key === ' ') && inputValue.trim() !== '') {
             e.preventDefault();
             addNumberChip(inputValue);
         }
@@ -381,7 +386,7 @@ function NewBetForm() {
                         />
                     </div>
                 </div>
-                 <p className="text-xs text-muted-foreground">O número será adicionado automaticamente. Para apostas com múltiplos números (ex: terno), separe por espaço.</p>
+                 <p className="text-xs text-muted-foreground">Pressione Enter ou Espaço para adicionar. Para apostas com múltiplos números (ex: terno), separe por espaço.</p>
             </div>
             
             <div className="space-y-2">
@@ -420,5 +425,3 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
-
-    
