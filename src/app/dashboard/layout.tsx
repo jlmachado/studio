@@ -84,8 +84,8 @@ export default function DashboardLayout({
     });
   }
   
-   if (user?.role === 'discharge') {
-    menuItems.splice(0, menuItems.length, { // Replace all items
+  if (user?.role === 'discharge') {
+    menuItems.push({
       href: '/descarga',
       label: 'Apostas Descarregadas',
       icon: Shield,
