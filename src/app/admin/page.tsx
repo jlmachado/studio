@@ -4,9 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo } from "lucide-react";
 import { users, updateUserBalance } from "@/lib/auth";
-import { getAllBets, cancelBet as cancelBetInData } from "@/lib/data";
+import { getAllBets, cancelBet as cancelBetInData, extractions } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -104,15 +104,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-       <div className="mb-4">
-            <Button asChild>
-                <Link href="/admin/create-lottery">
-                    <PlusCircle />
-                    <span>Criar Loteria</span>
-                </Link>
-            </Button>
-       </div>
-
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <StatCard 
                 title="Saldo da Banca"
@@ -151,6 +142,54 @@ export default function AdminPage() {
                  description="Total de administradores"
             />
        </div>
+      
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ListTodo />
+            <span>Loterias e Concursos</span>
+          </CardTitle>
+          <CardDescription>
+            Gerencie as loterias disponíveis no sistema.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="flex justify-end mb-4">
+                 <Button asChild>
+                    <Link href="/admin/create-lottery">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Criar Nova Loteria
+                    </Link>
+                </Button>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nome da Loteria</TableHead>
+                  <TableHead>Quantidade de Concursos</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {extractions.map((lottery) => (
+                  <TableRow key={lottery.id}>
+                    <TableCell className="font-semibold">{lottery.name}</TableCell>
+                    <TableCell>{lottery.contests.length} concursos</TableCell>
+                    <TableCell className="text-right">
+                       <Button asChild variant="outline" size="sm">
+                            <Link href={`/admin/create-lottery?id=${lottery.id}`}>
+                                <Pencil className="mr-2 h-4 w-4"/>
+                                Editar
+                            </Link>
+                        </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader>

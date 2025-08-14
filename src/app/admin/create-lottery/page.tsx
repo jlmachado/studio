@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,12 +9,38 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { extractions, betTypes as allBetTypes } from '@/lib/data';
 
-export default function CreateLotteryPage() {
+function CreateLotteryForm() {
+  const searchParams = useSearchParams();
+  const lotteryId = searchParams.get('id');
+
   const { toast } = useToast();
   const [lotteryName, setLotteryName] = useState('');
   const [contests, setContests] = useState([{ name: '', time: '' }]);
   const [betTypes, setBetTypes] = useState([{ name: '', multiplier: '' }]);
+  const [isEditing, setIsEditing] = useState(false);
+  
+  useEffect(() => {
+    if (lotteryId) {
+      const existingLottery = extractions.find(ext => ext.id === lotteryId);
+      const existingBetTypes = allBetTypes.map(bt => ({
+          name: bt.label,
+          multiplier: bt.label.match(/\(([^)]+)\)/)?.[1].replace('.','') || ''
+      }));
+
+      if (existingLottery) {
+        setIsEditing(true);
+        setLotteryName(existingLottery.name);
+        setContests(existingLottery.contests.map(c => ({ name: c.name, time: c.time })));
+        setBetTypes(existingBetTypes);
+      }
+    } else {
+        // Default for new lottery
+        setBetTypes([{ name: '', multiplier: '' }]);
+    }
+  }, [lotteryId]);
 
   const handleAddContest = () => {
     setContests([...contests, { name: '', time: '' }]);
@@ -55,10 +81,13 @@ export default function CreateLotteryPage() {
       betTypes,
     });
     toast({
-      title: 'Loteria Salva com Sucesso!',
-      description: `A loteria "${lotteryName}" foi criada/atualizada.`,
+      title: `Loteria ${isEditing ? 'Atualizada' : 'Criada'} com Sucesso!`,
+      description: `A loteria "${lotteryName}" foi ${isEditing ? 'atualizada' : 'criada'}.`,
     });
   };
+  
+  const pageTitle = isEditing ? `Editar Loteria: ${lotteryName}` : "Criar Nova Loteria";
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,7 +95,7 @@ export default function CreateLotteryPage() {
         <Button asChild variant="outline" size="icon">
           <Link href="/admin"><ArrowLeft /></Link>
         </Button>
-        <h1 className="text-3xl font-bold font-headline text-primary">Criar/Editar Loteria</h1>
+        <h1 className="text-3xl font-bold font-headline text-primary">{pageTitle}</h1>
       </div>
 
       <form onSubmit={handleSubmit}>
@@ -135,7 +164,7 @@ export default function CreateLotteryPage() {
                     <Label htmlFor={`betTypeName-${index}`}>Nome da Aposta</Label>
                     <Input
                       id={`betTypeName-${index}`}
-                      placeholder="Ex: Milhar"
+                      placeholder="Ex: Milhar (5.000)"
                       value={betType.name}
                       onChange={(e) => handleBetTypeChange(index, 'name', e.target.value)}
                     />
@@ -174,4 +203,12 @@ export default function CreateLotteryPage() {
       </form>
     </div>
   );
+}
+
+export default function CreateLotteryPage() {
+    return (
+        <Suspense fallback={<div>Carregando loteria...</div>}>
+            <CreateLotteryForm />
+        </Suspense>
+    )
 }
