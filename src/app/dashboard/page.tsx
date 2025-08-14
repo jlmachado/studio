@@ -91,28 +91,28 @@ export default function DashboardPage() {
                             const result = results.find(r => r.contestId === contest.id);
                             return (
                                 <Card key={contest.id} className="flex flex-col">
-                                    <CardHeader className="flex-row items-center justify-between pb-2">
-                                        <CardTitle className="text-base font-bold flex items-center gap-2">
+                                    <CardHeader className="flex-row items-center justify-between p-3">
+                                        <CardTitle className="text-sm font-bold flex items-center gap-2">
                                             <Clock className="h-4 w-4"/>
                                             {contest.name} - {contest.time}
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="flex-1">
+                                    <CardContent className="flex-1 p-0">
                                     {result ? (
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead className="w-[30px] p-2 text-xs">Prêmio</TableHead>
-                                                    <TableHead className="p-2 text-xs">Número</TableHead>
-                                                    <TableHead className="text-right p-2 text-xs">Grupo</TableHead>
+                                                    <TableHead className="w-[30px] p-1.5 text-xs h-8">Prêmio</TableHead>
+                                                    <TableHead className="p-1.5 text-xs h-8">Número</TableHead>
+                                                    <TableHead className="text-right p-1.5 text-xs h-8">Grupo</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {result.prizes.map((prize) => (
                                                     <TableRow key={prize.prize}>
-                                                        <TableCell className="p-2 text-xs font-medium">{prize.prize}º</TableCell>
-                                                        <TableCell className="p-2 text-xs font-mono">{prize.number}</TableCell>
-                                                        <TableCell className="text-right p-2 text-xs">
+                                                        <TableCell className="p-1.5 text-xs font-medium">{prize.prize}º</TableCell>
+                                                        <TableCell className="p-1.5 text-xs font-mono">{prize.number}</TableCell>
+                                                        <TableCell className="text-right p-1.5 text-xs">
                                                            <div className="flex items-center gap-1 justify-end">
                                                                 <span>{String(prize.group).padStart(2, '0')}</span>
                                                                 <PawPrint className="h-3 w-3 text-primary"/>
@@ -123,7 +123,7 @@ export default function DashboardPage() {
                                             </TableBody>
                                         </Table>
                                     ) : (
-                                        <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
+                                        <div className="flex items-center justify-center h-full text-sm text-muted-foreground p-4">
                                             Aguardando resultado...
                                         </div>
                                     )}
