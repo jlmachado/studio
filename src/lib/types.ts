@@ -50,7 +50,8 @@ export type Result = {
 };
 
 export type Bet = {
-    id: string; // Unique "poule" number
+    id: string; // Unique bet identifier
+    pouleId: string; // Groups multiple bets together
     userId: string;
     extractionId: string;
     extractionName: string;

@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { extractions, betTypes, saveBet } from '@/lib/data';
+import { betTypes, extractions, saveBet } from '@/lib/data';
 import { ArrowLeft, Wallet, Calendar, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { User, Bet, Contest } from '@/lib/types';
@@ -97,24 +97,23 @@ function NewBetForm() {
     const currentBalance = user.balance ?? 0;
 
     if (currentBalance < totalBetAmount) {
-        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${currentBalance.toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
+        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${(currentBalance ?? 0).toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
         return;
     }
     
     const selectedBetType = betTypes.find(bt => bt.value === betType);
     
     if (!selectedBetType || !prizeRange) {
-        toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os campos da aposta.", variant: "destructive" });
+        toast({ title: "Campos Incompletos", description: "Por favor, preencha todos os detalhes da aposta.", variant: "destructive" });
         return;
     }
 
     try {
-        let successfulBets = 0;
-        let lastPouleId = '';
+        const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[] = [];
 
         numberLines.forEach(numberLine => {
             selectedContests.forEach(({ extractionName, contest }) => {
-                const newBetData: Omit<Bet, 'id' | 'createdAt'> = {
+                const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId'> = {
                     userId: user.id,
                     extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
                     extractionName: extractionName,
@@ -126,11 +125,11 @@ function NewBetForm() {
                     numbers: numberLine.trim(),
                     amount: betAmountPerLine,
                 };
-                const savedBet = saveBet(newBetData);
-                lastPouleId = savedBet.id;
-                successfulBets++;
+                betsToSave.push(newBetData);
             });
         });
+        
+        const { pouleId } = saveBet(betsToSave);
         
         const newBalance = currentBalance - totalBetAmount;
         const updatedUser = updateUserBalance(user.id, newBalance);
@@ -138,8 +137,8 @@ function NewBetForm() {
         setUser(updatedUser);
 
         toast({
-          title: "Aposta(s) Realizada(s) com Sucesso!",
-          description: `${successfulBets} aposta(s) criada(s). Última poule: ${lastPouleId}. Boa sorte!`,
+          title: "Aposta Realizada com Sucesso!",
+          description: `${betsToSave.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
           variant: "default",
         });
         

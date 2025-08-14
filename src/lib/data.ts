@@ -131,15 +131,24 @@ export const results: Result[] = [
 
 // Mock database for bets
 let bets: Bet[] = [];
+let betIdCounter = 0;
 
-export function saveBet(bet: Omit<Bet, 'id' | 'createdAt'>): Bet {
-    const newBet: Bet = {
-        ...bet,
-        id: `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,
-        createdAt: new Date(),
-    };
-    bets.push(newBet);
-    return newBet;
+
+export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[]): { pouleId: string } {
+    const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    const createdAt = new Date();
+
+    betsToSave.forEach(bet => {
+        const newBet: Bet = {
+            ...bet,
+            id: `bet-${betIdCounter++}`,
+            pouleId: pouleId,
+            createdAt: createdAt,
+        };
+        bets.push(newBet);
+    });
+    
+    return { pouleId };
 }
 
 export function getBetsByUserId(userId: string): Bet[] {

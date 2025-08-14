@@ -54,7 +54,7 @@ export default function MyBetsPage() {
                 {bets.map((bet) => (
                   <TableRow key={bet.id}>
                     <TableCell className="font-mono text-xs">
-                        <Badge variant="outline">{bet.id}</Badge>
+                        <Badge variant="outline">{bet.pouleId}</Badge>
                     </TableCell>
                     <TableCell>
                         <div className="flex items-center gap-2">
