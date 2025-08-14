@@ -5,25 +5,25 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-bold font-headline text-primary">
-        Admin Panel
+        Painel Administrativo
       </h1>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield/>
-            <span>Welcome, Administrator</span>
+            <span>Bem-vindo, Administrador</span>
           </CardTitle>
           <CardDescription>
-            This is the central hub for managing the Animal Fortune application.
+            Este é o hub central para gerenciar a aplicação Animal Fortune.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p>
-            Here you will be able to configure contests, view user bets, manage results, and oversee the entire system.
+            Aqui você poderá configurar concursos, visualizar apostas de usuários, gerenciar resultados e supervisionar todo o sistema.
           </p>
           <p className="mt-4 text-muted-foreground">
-            Administrative features are currently under development.
+            Os recursos administrativos estão atualmente em desenvolvimento.
           </p>
         </CardContent>
       </Card>

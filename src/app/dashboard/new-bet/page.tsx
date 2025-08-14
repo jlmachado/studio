@@ -23,8 +23,8 @@ function NewBetForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     toast({
-      title: "Bet Placed Successfully!",
-      description: "Your bet has been registered. Good luck!",
+      title: "Aposta Realizada com Sucesso!",
+      description: "Sua aposta foi registrada. Boa sorte!",
       variant: "default",
     });
     router.push('/dashboard');
@@ -36,26 +36,26 @@ function NewBetForm() {
             <Button asChild variant="outline" size="icon">
                 <Link href="/dashboard"><ArrowLeft/></Link>
             </Button>
-            <h1 className="text-3xl font-bold font-headline text-primary">Place a New Bet</h1>
+            <h1 className="text-3xl font-bold font-headline text-primary">Fazer Nova Aposta</h1>
         </div>
 
       <Card className="max-w-2xl mx-auto w-full">
         <CardHeader>
-          <CardTitle>Bet Configuration</CardTitle>
+          <CardTitle>Configuração da Aposta</CardTitle>
           <CardDescription>
             {selectedContest 
-              ? `You are betting on the ${selectedContest.name} contest at ${selectedContest.time}.`
-              : "Select your bet details below."
+              ? `Você está apostando no concurso ${selectedContest.name} às ${selectedContest.time}.`
+              : "Selecione os detalhes da sua aposta abaixo."
             }
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="bet-type">Bet Type</Label>
+              <Label htmlFor="bet-type">Tipo de Aposta</Label>
               <Select required>
                 <SelectTrigger id="bet-type">
-                  <SelectValue placeholder="Select a bet type" />
+                  <SelectValue placeholder="Selecione um tipo de aposta" />
                 </SelectTrigger>
                 <SelectContent>
                   {betTypes.map(type => (
@@ -66,17 +66,17 @@ function NewBetForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="numbers">Numbers / Groups</Label>
-              <Input id="numbers" placeholder="e.g., 1234 or 05, 12" required />
-              <p className="text-xs text-muted-foreground">Enter numbers according to the bet type.</p>
+              <Label htmlFor="numbers">Números / Grupos</Label>
+              <Input id="numbers" placeholder="ex: 1234 ou 05, 12" required />
+              <p className="text-xs text-muted-foreground">Insira os números de acordo com o tipo de aposta.</p>
             </div>
             
             <div className="space-y-2">
-                <Label htmlFor="amount">Amount (R$)</Label>
-                <Input id="amount" type="number" placeholder="1.00" step="0.01" min="0.01" required />
+                <Label htmlFor="amount">Valor (R$)</Label>
+                <Input id="amount" type="number" placeholder="1,00" step="0.01" min="0.01" required />
             </div>
 
-            <Button type="submit" className="w-full font-bold text-lg">Confirm Bet</Button>
+            <Button type="submit" className="w-full font-bold text-lg">Confirmar Aposta</Button>
           </form>
         </CardContent>
       </Card>
@@ -86,7 +86,7 @@ function NewBetForm() {
 
 export default function NewBetPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div>Carregando...</div>}>
             <NewBetForm />
         </Suspense>
     )

@@ -25,7 +25,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-8">
       <section>
         <h1 className="text-3xl font-bold font-headline text-primary mb-4">
-          Upcoming Contests
+          Próximos Concursos
         </h1>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {contests.map((contest) => (
@@ -38,14 +38,14 @@ export default function DashboardPage() {
                   <Clock className="text-primary" />
                   {contest.name}
                 </CardTitle>
-                <CardDescription>Draw at {contest.time}</CardDescription>
+                <CardDescription>Sorteio às {contest.time}</CardDescription>
               </CardHeader>
               <CardFooter>
                 <Link
                   href={`/dashboard/new-bet?contest=${contest.id}`}
                   className="w-full"
                 >
-                  <Button className="w-full font-bold">Place Bet</Button>
+                  <Button className="w-full font-bold">Apostar</Button>
                 </Link>
               </CardFooter>
             </Card>
@@ -55,16 +55,16 @@ export default function DashboardPage() {
 
       <section>
         <h2 className="text-3xl font-bold font-headline text-primary mb-4">
-          Animal Groups
+          Grupos de Animais
         </h2>
         <Card>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[100px]">Group</TableHead>
+                  <TableHead className="w-[100px]">Grupo</TableHead>
                   <TableHead>Animal</TableHead>
-                  <TableHead className="text-right">Numbers</TableHead>
+                  <TableHead className="text-right">Números</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

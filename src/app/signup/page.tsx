@@ -30,33 +30,33 @@ export default function SignupPage() {
           <div className="mx-auto mb-4 w-fit">
             <Logo />
           </div>
-          <CardTitle className="font-headline text-4xl text-primary">Create an Account</CardTitle>
-          <CardDescription>Join Animal Fortune and start playing.</CardDescription>
+          <CardTitle className="font-headline text-4xl text-primary">Crie uma Conta</CardTitle>
+          <CardDescription>Junte-se ao Animal Fortune e comece a jogar.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" type="text" placeholder="John Doe" required />
+              <Label htmlFor="name">Nome Completo</Label>
+              <Input id="name" type="text" placeholder="João da Silva" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="m@example.com" required />
+              <Input id="email" type="email" placeholder="m@exemplo.com" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Senha</Label>
               <Input id="password" type="password" required />
             </div>
             <Button type="submit" className="w-full text-lg font-bold">
-              Sign Up
+              Cadastrar
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col">
           <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
+            Já tem uma conta?{' '}
             <Link href="/" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Login
+              Entrar
             </Link>
           </p>
         </CardFooter>

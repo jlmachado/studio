@@ -37,22 +37,22 @@ export default function DashboardLayout({
   const menuItems = [
     {
       href: '/dashboard',
-      label: 'Dashboard',
+      label: 'Painel',
       icon: LayoutDashboard,
     },
     {
       href: '/dashboard/new-bet',
-      label: 'New Bet',
+      label: 'Nova Aposta',
       icon: PlusCircle,
     },
     {
       href: '/dashboard/my-bets',
-      label: 'My Bets',
+      label: 'Minhas Apostas',
       icon: Ticket,
     },
     {
       href: '/admin',
-      label: 'Admin Panel',
+      label: 'Painel Admin',
       icon: Shield,
     },
   ];
@@ -90,14 +90,14 @@ export default function DashboardLayout({
               <AvatarFallback>U</AvatarFallback>
             </Avatar>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <span className="text-sm font-semibold">User</span>
-              <span className="text-xs text-muted-foreground">user@email.com</span>
+              <span className="text-sm font-semibold">Usuário</span>
+              <span className="text-xs text-muted-foreground">usuario@email.com</span>
             </div>
           </div>
           <Link href="/" legacyBehavior passHref>
-             <SidebarMenuButton tooltip={{ children: 'Logout' }}>
+             <SidebarMenuButton tooltip={{ children: 'Sair' }}>
                 <LogOut className="h-5 w-5" />
-                <span>Logout</span>
+                <span>Sair</span>
             </SidebarMenuButton>
           </Link>
         </SidebarFooter>
