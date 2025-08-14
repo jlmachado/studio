@@ -6,22 +6,28 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { animalGroups, extractions, getResults } from '@/lib/data';
+import { animalGroups, extractions, getResults, getHomepageImages } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Result } from '@/lib/types';
 import Image from 'next/image';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import Autoplay from "embla-carousel-autoplay"
 
 
 export default function HomePage() {
     const today = new Date();
     const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
     const [results, setResults] = useState<Result[]>([]);
+    const [carouselImages, setCarouselImages] = useState<string[]>([]);
+    const plugin = useRef(Autoplay({ delay: 4000, stopOnInteraction: true }));
+
 
     useEffect(() => {
         getResults().then(setResults);
+        getHomepageImages().then(setCarouselImages);
     }, []);
 
   return (
@@ -66,14 +72,38 @@ export default function HomePage() {
                   </Button>
                 </div>
               </div>
-              <Image
-                src="https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b.png"
-                width="600"
-                height="400"
-                alt="Leão segurando um celular com o logo da Bet Loteria"
-                data-ai-hint="lion holding phone"
-                className="mx-auto aspect-[3/2] overflow-hidden rounded-xl object-cover sm:w-full"
-              />
+               <Carousel
+                opts={{
+                    align: "start",
+                    loop: true,
+                }}
+                plugins={[plugin.current]}
+                onMouseEnter={() => plugin.current.stop()}
+                onMouseLeave={() => plugin.current.reset()}
+                className="w-full max-w-full mx-auto"
+                >
+                <CarouselContent>
+                    {carouselImages.map((url, index) => (
+                    <CarouselItem key={index}>
+                        <div className="p-1">
+                        <Card className="overflow-hidden">
+                            <CardContent className="flex aspect-video items-center justify-center p-0">
+                                <Image
+                                    src={url}
+                                    width="600"
+                                    height="400"
+                                    alt={`Imagem do carrossel ${index + 1}`}
+                                    className="object-cover w-full h-full"
+                                />
+                            </CardContent>
+                        </Card>
+                        </div>
+                    </CarouselItem>
+                    ))}
+                </CarouselContent>
+                <CarouselPrevious />
+                <CarouselNext />
+                </Carousel>
             </div>
           </div>
         </section>
@@ -245,5 +275,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-    

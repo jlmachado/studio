@@ -29,7 +29,8 @@ import {
   Trophy,
   FileOutput,
   ArrowLeft,
-  UserPlus
+  UserPlus,
+  Settings
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -85,6 +86,11 @@ export default function AdminLayout({
       href: '/descarga',
       label: 'Descarga',
       icon: FileOutput,
+    },
+     {
+      href: '/admin/settings',
+      label: 'Configurações',
+      icon: Settings,
     },
   ];
 

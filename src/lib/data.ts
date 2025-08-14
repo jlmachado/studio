@@ -8,6 +8,10 @@ let mockTransactions: Transaction[] = [];
 let nextBetId = 1;
 let nextTransactionId = 1;
 let dischargeThreshold = 1000;
+let homepageCarouselImages: string[] = [
+    'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b.png'
+];
+
 
 export const setDischargeThreshold = async (newThreshold: number) => {
     dischargeThreshold = newThreshold;
@@ -17,6 +21,21 @@ export const setDischargeThreshold = async (newThreshold: number) => {
 export const getDischargeThreshold = async () => {
     return dischargeThreshold;
 }
+
+export const getHomepageImages = async (): Promise<string[]> => {
+    return homepageCarouselImages;
+}
+
+export const addHomepageImage = async (imageUrl: string): Promise<void> => {
+    if (!homepageCarouselImages.includes(imageUrl)) {
+        homepageCarouselImages.push(imageUrl);
+    }
+}
+
+export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
+    homepageCarouselImages = homepageCarouselImages.filter(url => url !== imageUrl);
+}
+
 
 export const extractions: Extraction[] = [
   {
