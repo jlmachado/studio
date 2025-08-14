@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput, Edit } from "lucide-react";
 import { users, updateUserBalance } from "@/lib/auth";
 import { getAllBets, cancelBet as cancelBetInData, extractions, getDischargeThreshold, setDischargeThreshold } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
@@ -222,6 +222,53 @@ export default function AdminPage() {
                  description="Total de administradores"
             />
        </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Users />
+            <span>Gerenciamento de Usuários</span>
+          </CardTitle>
+          <CardDescription>
+            Visualize e edite os usuários cadastrados no sistema.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nome</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Função</TableHead>
+                <TableHead className="text-right">Saldo</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {allUsers.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="font-semibold">{user.name}</TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>
+                    <Badge variant={user.role === 'admin' ? "default" : "secondary"}>
+                      {user.role === 'admin' ? 'Admin' : 'Usuário'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="outline" size="sm">
+                      <Edit className="mr-2 h-4 w-4" />
+                      Editar
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
       
        <Card>
         <CardHeader>
@@ -394,4 +441,5 @@ export default function AdminPage() {
       </Card>
     </div>
   );
-}
+
+    
