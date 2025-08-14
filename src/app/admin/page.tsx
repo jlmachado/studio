@@ -114,7 +114,7 @@ export default function AdminPage() {
                 <p className="text-sm text-muted-foreground">
                    Gerencie as loterias disponíveis, seus concursos, horários e tipos de aposta.
                 </p>
-                <Link href="/admin/lotteries" className="mt-4 inline-block text-primary font-semibold hover:underline">
+                <Link href="/admin/create-lottery" className="mt-4 inline-block text-primary font-semibold hover:underline">
                     Ir para Loterias
                 </Link>
             </CardContent>

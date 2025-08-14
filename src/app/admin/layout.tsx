@@ -61,7 +61,7 @@ export default function AdminLayout({
       icon: Users,
     },
     {
-      href: '/admin/lotteries',
+      href: '/admin/create-lottery',
       label: 'Loterias',
       icon: ListTodo,
     },
@@ -96,7 +96,7 @@ export default function AdminLayout({
               <SidebarMenuItem key={item.label}>
                 <Link href={item.href}>
                   <SidebarMenuButton
-                    isActive={pathname === item.href}
+                    isActive={pathname.startsWith(item.href)}
                     tooltip={{ children: item.label }}
                   >
                     <item.icon className="h-5 w-5" />
