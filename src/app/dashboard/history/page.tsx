@@ -6,20 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { User } from "@/lib/types";
+import { User, Transaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-// Mock data for transactions. In a real app, this would come from an API.
-const mockTransactions = [
-  { id: 'txn1', userId: 'descarga-user', type: 'discharge_payment', description: 'Pagamento Prêmio - Poule POULE-RISKY-1', amount: -2500.00, createdAt: new Date('2024-07-28T10:00:00Z') },
-  { id: 'txn2', userId: '1', type: 'deposit', description: 'Depósito via PIX', amount: 500.00, createdAt: new Date('2024-07-27T15:30:00Z') },
-  { id: 'txn3', userId: '2', type: 'withdrawal', description: 'Saque para conta bancária', amount: -50.00, createdAt: new Date('2024-07-27T11:00:00Z') },
-  { id: 'txn4', userId: '2', type: 'deposit', description: 'Depósito via PIX', amount: 100.00, createdAt: new Date('2024-07-26T09:00:00Z') },
-  { id: 'txn5', userId: 'descarga-user', type: 'discharge_payment', description: 'Pagamento Prêmio - Poule POULE-RISKY-2', amount: -1500.00, createdAt: new Date('2024-07-25T18:00:00Z') },
-  { id: 'txn6', userId: '1', type: 'withdrawal', description: 'Saque para conta bancária', amount: -200.00, createdAt: new Date('2024-07-25T12:00:00Z') },
-];
-
-type Transaction = typeof mockTransactions[0];
+import { getTransactionsByUserId } from "@/lib/data";
 
 const getTransactionMetadata = (transaction: Transaction) => {
     switch (transaction.type) {
@@ -60,12 +49,7 @@ export default function HistoryPage() {
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
       setUser(parsedUser);
-      // Filter transactions for the logged-in user
-      setTransactions(
-          mockTransactions
-            .filter(t => t.userId === parsedUser.id)
-            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      );
+      getTransactionsByUserId(parsedUser.id).then(setTransactions);
     }
   }, []);
   
@@ -105,12 +89,13 @@ export default function HistoryPage() {
                 {transactions.map((txn) => {
                     const metadata = getTransactionMetadata(txn);
                     const Icon = metadata.icon;
+                    const createdAt = txn.createdAt as Date;
                     return (
                         <TableRow key={txn.id}>
                            <TableCell>
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4"/>
-                                    <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(txn.createdAt)}</span>
+                                    <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(createdAt)}</span>
                                 </div>
                             </TableCell>
                             <TableCell>

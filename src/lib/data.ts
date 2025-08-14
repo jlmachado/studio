@@ -1,7 +1,7 @@
 
-import type { Extraction, AnimalGroup, Result, Bet } from './types';
+import type { Extraction, AnimalGroup, Result, Bet, Transaction } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, query, where, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, query, where, getDocs, writeBatch, Timestamp, orderBy } from 'firebase/firestore';
 
 // This would be stored in a database in a real application.
 // Let's use a config document in Firestore.
@@ -233,4 +233,20 @@ export async function getDischargedBets(): Promise<Bet[]> {
     const querySnapshot = await getDocs(q);
     const bets = querySnapshot.docs.map(betFromDoc);
     return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+}
+
+function transactionFromDoc(doc: any): Transaction {
+    const data = doc.data();
+    return {
+        ...data,
+        id: doc.id,
+        createdAt: (data.createdAt as Timestamp).toDate(),
+    } as Transaction;
+}
+
+export async function getTransactionsByUserId(userId: string): Promise<Transaction[]> {
+    const transactionsRef = collection(db, "transactions");
+    const q = query(transactionsRef, where("userId", "==", userId), orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(transactionFromDoc);
 }

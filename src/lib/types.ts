@@ -70,3 +70,13 @@ export type Bet = {
     createdAt: Date | Timestamp;
     status: 'active' | 'cancelled' | 'discharged' | 'won' | 'lost';
 }
+
+export type Transaction = {
+    id: string;
+    userId: string;
+    type: 'deposit' | 'withdrawal' | 'bet_placed' | 'prize_won' | 'discharge_payment';
+    description: string;
+    amount: number;
+    createdAt: Date | Timestamp;
+    relatedId?: string; // e.g., betId, payoutId
+};
