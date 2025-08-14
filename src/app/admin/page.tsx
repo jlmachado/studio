@@ -14,7 +14,7 @@ import { DischargeModal } from "./components/DischargeModal";
 
 
 const StatCard = ({ title, value, icon: Icon, description, href }: { title: string, value: string, icon: React.ElementType, description?: string, href?: string }) => {
-    const cardContent = (
+    const content = (
          <Card className="h-full transition-all hover:bg-card/90 hover:shadow-md">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{title}</CardTitle>
@@ -28,10 +28,10 @@ const StatCard = ({ title, value, icon: Icon, description, href }: { title: stri
     );
 
     if (href) {
-        return <Link href={href} className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg">{cardContent}</Link>;
+        return <Link href={href} className="focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg">{content}</Link>;
     }
 
-    return cardContent;
+    return content;
 };
 
 
