@@ -42,8 +42,7 @@ export default function LoginPage() {
         router.push('/descarga');
       } else if (user.role === 'admin') {
         router.push('/admin');
-      }
-      else {
+      } else {
         router.push('/dashboard');
       }
     } catch (err: any) {
