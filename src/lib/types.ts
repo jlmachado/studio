@@ -18,12 +18,15 @@ export type AnimalGroup = {
 
 export type BetType = 
   | 'milhar'
+  | 'milhar_e_centena'
   | 'centena'
   | 'dezena'
   | 'grupo'
-  | 'duque_de_grupo'
   | 'terno_de_grupo'
-  | 'passe';
+  | 'duque_de_grupo'
+  | 'passe_vai_vem'
+  | 'duque_de_dezena'
+  | 'terno_de_dezena';
 
 export type User = {
   id: string;

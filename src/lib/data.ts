@@ -82,12 +82,15 @@ function findGroup(number: string): AnimalGroup {
 
 export const betTypes = [
     { value: 'milhar', label: 'Milhar' },
+    { value: 'milhar_e_centena', label: 'Milhar e Centena' },
     { value: 'centena', label: 'Centena' },
     { value: 'dezena', label: 'Dezena' },
     { value: 'grupo', label: 'Grupo' },
-    { value: 'duque_de_grupo', label: 'Duque de Grupo' },
     { value: 'terno_de_grupo', label: 'Terno de Grupo' },
-    { value: 'passe', label: 'Passe' },
+    { value: 'duque_de_grupo', label: 'Duque de Grupo' },
+    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV)' },
+    { value: 'duque_de_dezena', label: 'Duque de Dezena' },
+    { value: 'terno_de_dezena', label: 'Terno de Dezena' },
 ]
 
 export const results: Result[] = [
