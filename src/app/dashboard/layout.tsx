@@ -24,7 +24,6 @@ import {
   PlusCircle,
   Shield,
   LogOut,
-  User as UserIcon,
   Wallet,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
@@ -99,20 +98,6 @@ export default function DashboardLayout({
         </SidebarContent>
         <SidebarFooter className="mt-auto">
           <Separator className="my-2" />
-            {user && (
-                 <div className="flex flex-col gap-2 p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:items-center">
-                    <div className='flex items-center gap-2 group-data-[collapsible=icon]:justify-center w-full'>
-                      <Wallet className="h-5 w-5 text-primary" />
-                      <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                         <span className='text-sm text-muted-foreground'>Saldo</span>
-                         <span className="font-bold text-lg text-primary">
-                            {user.balance?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                         </span>
-                      </div>
-                    </div>
-                </div>
-            )}
-           <Separator className="my-2" />
           <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center">
             <Avatar>
               <AvatarImage src={`https://placehold.co/40x40.png`} />
@@ -132,11 +117,19 @@ export default function DashboardLayout({
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm md:justify-end">
-            <SidebarTrigger className="md:hidden"/>
-            <Button variant="ghost" size="icon">
-                <UserIcon/>
-            </Button>
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:justify-end">
+            <SidebarTrigger className="sm:hidden"/>
+             {user && (
+                 <div className="flex items-center gap-2 rounded-md border p-2">
+                    <Wallet className="h-5 w-5 text-primary" />
+                      <div className="flex flex-col">
+                         <span className='text-xs text-muted-foreground'>Saldo</span>
+                         <span className="font-bold text-base text-primary leading-none">
+                            {user.balance?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                         </span>
+                      </div>
+                </div>
+            )}
         </header>
         <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
       </SidebarInset>
