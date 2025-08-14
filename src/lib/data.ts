@@ -155,31 +155,32 @@ export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | '
         bets.push(newBet);
     });
     
-    console.log('Saved Bets:', bets);
     return { pouleId };
 }
 
 export function cancelBet(betId: string): Bet | null {
     const betIndex = bets.findIndex(b => b.id === betId);
     if (betIndex === -1) {
-        console.error("Aposta não encontrada para cancelamento.");
-        return null;
+        throw new Error("Aposta não encontrada para cancelamento.");
     }
 
     const betToCancel = bets[betIndex];
     if (betToCancel.status === 'cancelled') {
-        console.warn("Aposta já está cancelada.");
-        return betToCancel;
+        throw new Error("Esta aposta já foi cancelada.");
     }
 
     const user = users.find(u => u.id === betToCancel.userId);
     if (!user) {
-        console.error("Usuário da aposta não encontrado.");
-        return null;
+        // This case should ideally not happen if data is consistent
+        throw new Error("Usuário da aposta não encontrado. Não foi possível estornar o valor.");
     }
 
     // Return the amount to user's balance
-    updateUserBalance(user.id, user.balance + betToCancel.amount);
+    const updatedUser = updateUserBalance(user.id, user.balance + betToCancel.amount);
+    if (!updatedUser) {
+        // This would indicate a problem with updateUserBalance
+        throw new Error("Falha ao atualizar o saldo do usuário.");
+    }
 
     // Update bet status
     bets[betIndex].status = 'cancelled';

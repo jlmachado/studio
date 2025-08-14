@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle } from "lucide-react";
-import { users } from "@/lib/auth";
-import { getAllBets, cancelBet } from "@/lib/data";
-import { Bet } from "@/lib/types";
+import { users, updateUserBalance } from "@/lib/auth";
+import { getAllBets, cancelBet as cancelBetInData } from "@/lib/data";
+import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -42,26 +42,29 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string, va
 export default function AdminPage() {
     const { toast } = useToast();
     const [allBets, setAllBets] = useState<Bet[]>([]);
+    const [allUsers, setAllUsers] = useState<User[]>(users);
     
     // Function to fetch or refresh bets
-    const refreshBets = () => {
+    const refreshData = () => {
          setAllBets(getAllBets());
+         // Create a new copy to trigger state update
+         setAllUsers([...users]);
     }
 
     useEffect(() => {
-        refreshBets();
+        refreshData();
     }, []);
 
     const handleCancelBet = (betId: string) => {
         try {
-            const updatedBet = cancelBet(betId);
+            const updatedBet = cancelBetInData(betId);
             if (updatedBet) {
                 toast({
                     title: "Aposta Cancelada!",
                     description: `A aposta ${betId} foi cancelada com sucesso e o valor retornado ao usuário.`,
                     variant: "default",
                 });
-                refreshBets(); // Refresh the list to show updated status
+                refreshData(); // Refresh both bets and user balances
             } else {
                  toast({
                     title: "Erro",
@@ -78,9 +81,9 @@ export default function AdminPage() {
         }
     };
 
-    const totalUserBalance = users.reduce((acc, user) => acc + user.balance, 0);
-    const totalUsers = users.length;
-    const totalCambistas = users.filter(u => u.role === 'admin').length; 
+    const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
+    const totalUsers = allUsers.length;
+    const totalCambistas = allUsers.filter(u => u.role === 'admin').length; 
 
     // Mock data for other stats
     const bankBalance = 50000; 
@@ -161,12 +164,12 @@ export default function AdminPage() {
                   <TableHead>Aposta</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
-                  <TableHead className="text-right">Ação</TableHead>
+                  <TableHead className="text-center">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {allBets.map((bet) => {
-                    const betUser = users.find(u => u.id === bet.userId);
+                    const betUser = allUsers.find(u => u.id === bet.userId);
                     const isCancelled = bet.status === 'cancelled';
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50 bg-destructive/10")}>
@@ -217,7 +220,7 @@ export default function AdminPage() {
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </TableCell>
-                             <TableCell className="text-right">
+                             <TableCell className="text-center">
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
                                      <Button variant="destructive" size="sm" disabled={isCancelled}>Cancelar</Button>
