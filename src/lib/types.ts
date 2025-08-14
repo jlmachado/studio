@@ -30,6 +30,7 @@ export type User = {
   name: string;
   email: string;
   role: 'admin' | 'user';
+  balance: number;
 }
 
 export type Prize = {
@@ -44,3 +45,18 @@ export type Result = {
   contestId: string;
   prizes: Prize[];
 };
+
+export type Bet = {
+    id: string; // Unique "poule" number
+    userId: string;
+    extractionId: string;
+    extractionName: string;
+    contestId: string;
+    contestName: string;
+    contestTime: string;
+    betType: string;
+    prizeRange: string;
+    numbers: string;
+    amount: number;
+    createdAt: Date;
+}

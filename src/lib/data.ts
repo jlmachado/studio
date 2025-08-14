@@ -1,4 +1,4 @@
-import type { Extraction, AnimalGroup, Result } from './types';
+import type { Extraction, AnimalGroup, Result, Bet } from './types';
 
 export const extractions: Extraction[] = [
   {
@@ -125,3 +125,20 @@ export const results: Result[] = [
     ]
   }
 ];
+
+// Mock database for bets
+let bets: Bet[] = [];
+
+export function saveBet(bet: Omit<Bet, 'id' | 'createdAt'>): Bet {
+    const newBet: Bet = {
+        ...bet,
+        id: `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`,
+        createdAt: new Date(),
+    };
+    bets.push(newBet);
+    return newBet;
+}
+
+export function getBetsByUserId(userId: string): Bet[] {
+    return bets.filter(b => b.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}

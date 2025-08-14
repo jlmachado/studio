@@ -25,8 +25,11 @@ import {
   Shield,
   LogOut,
   User as UserIcon,
+  Wallet,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { User } from '@/lib/types';
+import { useEffect, useState } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -34,6 +37,14 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const storedUser = sessionStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, [pathname]); // Re-check on route change if balance was updated
 
   const menuItems = [
     {
@@ -51,12 +62,15 @@ export default function DashboardLayout({
       label: 'Minhas Apostas',
       icon: Ticket,
     },
-    {
+  ];
+
+  if (user?.role === 'admin') {
+    menuItems.push({
       href: '/admin',
       label: 'Painel Admin',
       icon: Shield,
-    },
-  ];
+    });
+  }
 
   return (
     <SidebarProvider>
@@ -85,17 +99,31 @@ export default function DashboardLayout({
         </SidebarContent>
         <SidebarFooter className="mt-auto">
           <Separator className="my-2" />
+            {user && (
+                 <div className="flex flex-col gap-2 p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:items-center">
+                    <div className='flex items-center gap-2 group-data-[collapsible=icon]:justify-center w-full'>
+                      <Wallet className="h-5 w-5 text-primary" />
+                      <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                         <span className='text-sm text-muted-foreground'>Saldo</span>
+                         <span className="font-bold text-lg text-primary">
+                            {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                         </span>
+                      </div>
+                    </div>
+                </div>
+            )}
+           <Separator className="my-2" />
           <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center">
             <Avatar>
-              <AvatarImage src="https://placehold.co/40x40" />
-              <AvatarFallback>U</AvatarFallback>
+              <AvatarImage src={`https://placehold.co/40x40.png`} />
+              <AvatarFallback>{user?.name?.[0].toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <span className="text-sm font-semibold">Usuário</span>
-              <span className="text-xs text-muted-foreground">usuario@email.com</span>
+              <span className="text-sm font-semibold">{user?.name}</span>
+              <span className="text-xs text-muted-foreground">{user?.email}</span>
             </div>
           </div>
-          <Link href="/login">
+          <Link href="/login" onClick={() => sessionStorage.removeItem('user')}>
              <SidebarMenuButton tooltip={{ children: 'Sair' }}>
                 <LogOut className="h-5 w-5" />
                 <span>Sair</span>
