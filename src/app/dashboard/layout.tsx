@@ -108,7 +108,7 @@ export default function DashboardLayout({
               <span className="text-xs text-muted-foreground">{user?.email}</span>
             </div>
           </div>
-          <Link href="/login" onClick={() => sessionStorage.removeItem('user')}>
+          <Link href="/" onClick={() => sessionStorage.removeItem('user')}>
              <SidebarMenuButton tooltip={{ children: 'Sair' }}>
                 <LogOut className="h-5 w-5" />
                 <span>Sair</span>
@@ -123,7 +123,7 @@ export default function DashboardLayout({
                  <div className="flex items-center gap-2 rounded-md border p-2">
                     <Wallet className="h-5 w-5 text-primary" />
                       <div className="flex flex-col">
-                         <span className='text-xs text-muted-foreground'>Saldo</span>
+                         <span className='text-sm text-muted-foreground'>Saldo</span>
                          <span className="font-bold text-base text-primary leading-none">
                             {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                          </span>
