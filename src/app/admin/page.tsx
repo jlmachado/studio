@@ -4,9 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput, Edit } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, ArrowDownCircle, ArrowUpCircle, History, Calendar, Clock, CircleDollarSign, Tag, Hash, User as UserIcon, Ban, CheckCircle, PlusCircle, Pencil, ListTodo, AlertTriangle, FileOutput, Edit, SendToBack } from "lucide-react";
 import { users, updateUserBalance } from "@/lib/auth";
-import { getAllBets, cancelBet as cancelBetInData, extractions, getDischargeThreshold, setDischargeThreshold } from "@/lib/data";
+import { getAllBets, cancelBet as cancelBetInData, extractions, getDischargeThreshold, setDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -162,6 +162,7 @@ export default function AdminPage() {
     const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
     const totalUsers = allUsers.length;
     const totalCambistas = allUsers.filter(u => u.role === 'admin').length; 
+    const totalDischargedAmount = getDischargedBets().reduce((acc, bet) => acc + bet.amount, 0);
 
     // Mock data for other stats
     const bankBalance = 50000; 
@@ -184,7 +185,7 @@ export default function AdminPage() {
         <DischargeModal />
       </div>
 
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard 
                 title="Saldo da Banca"
                 value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
@@ -197,17 +198,11 @@ export default function AdminPage() {
                 icon={Wallet}
                  description="Soma do saldo em todas as contas"
             />
-            <StatCard 
-                title="Total de Depósitos"
-                value={totalDeposits.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                icon={ArrowDownCircle}
-                 description="Entradas de capital"
-            />
-            <StatCard 
-                title="Total de Retiradas"
-                value={totalWithdrawals.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                icon={ArrowUpCircle}
-                 description="Saídas de capital"
+             <StatCard 
+                title="Total em Descarga"
+                value={totalDischargedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                icon={SendToBack}
+                description="Soma das apostas descarregadas"
             />
             <StatCard 
                 title="Usuários Ativos"
@@ -215,12 +210,7 @@ export default function AdminPage() {
                 icon={Users}
                  description="Total de contas registradas"
             />
-            <StatCard 
-                title="Cambistas"
-                value={String(totalCambistas)}
-                icon={UserIcon}
-                 description="Total de administradores"
-            />
+            
        </div>
 
       <Card>
