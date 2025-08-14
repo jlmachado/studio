@@ -29,48 +29,22 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
-             <Card className="h-full flex flex-col">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <PlusCircle />
-                        <span>Nova Aposta</span>
-                    </CardTitle>
-                    <CardDescription>
-                        Pronto para tentar a sorte? Clique abaixo para fazer uma nova aposta.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex-grow flex items-center justify-center">
-                     <Button asChild size="lg">
-                        <Link href="/dashboard/new-bet">Fazer Nova Aposta</Link>
-                    </Button>
-                </CardContent>
-             </Card>
-          </div>
-          <div className="lg:col-span-2">
-             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                         <PawPrint />
-                        <span>Grupos de Animais</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {animalGroups.map((group) => (
-                            <div key={group.group} className="flex flex-col items-center p-2 rounded-md bg-muted/50">
-                                <span className="font-bold text-lg">{String(group.group).padStart(2, '0')}</span>
-                                <span className="text-sm">{group.animal}</span>
-                                <span className="text-xs text-muted-foreground">{group.numbers.join(', ')}</span>
-                            </div>
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
-          </div>
-      </div>
-
+      <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <PlusCircle />
+                <span>Nova Aposta</span>
+            </CardTitle>
+            <CardDescription>
+                Pronto para tentar a sorte? Clique abaixo para fazer uma nova aposta.
+            </CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center pt-4">
+             <Button asChild size="lg">
+                <Link href="/dashboard/new-bet">Fazer Nova Aposta</Link>
+            </Button>
+        </CardContent>
+     </Card>
       <section>
          <div className="flex items-center justify-between mb-4">
             <h2 className="text-3xl font-bold font-headline text-primary">
@@ -86,14 +60,14 @@ export default function DashboardPage() {
             </TabsList>
             {extractions.map((extraction) => (
                 <TabsContent key={extraction.id} value={extraction.id}>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {extraction.contests.map((contest) => {
                             const result = results.find(r => r.contestId === contest.id);
                             return (
                                 <Card key={contest.id} className="flex flex-col">
-                                    <CardHeader className="flex-row items-center justify-between p-3">
-                                        <CardTitle className="text-sm font-bold flex items-center gap-2">
-                                            <Clock className="h-4 w-4"/>
+                                    <CardHeader className="flex-row items-center justify-between p-2">
+                                        <CardTitle className="text-xs font-bold flex items-center gap-1">
+                                            <Clock className="h-3 w-3"/>
                                             {contest.name} - {contest.time}
                                         </CardTitle>
                                     </CardHeader>
@@ -102,17 +76,17 @@ export default function DashboardPage() {
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead className="w-[30px] p-1.5 text-xs h-8">Prêmio</TableHead>
-                                                    <TableHead className="p-1.5 text-xs h-8">Número</TableHead>
-                                                    <TableHead className="text-right p-1.5 text-xs h-8">Grupo</TableHead>
+                                                    <TableHead className="w-[25px] p-1 text-xxs h-6">Prêmio</TableHead>
+                                                    <TableHead className="p-1 text-xxs h-6">Número</TableHead>
+                                                    <TableHead className="text-right p-1 text-xxs h-6">Grupo</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {result.prizes.map((prize) => (
                                                     <TableRow key={prize.prize}>
-                                                        <TableCell className="p-1.5 text-xs font-medium">{prize.prize}º</TableCell>
-                                                        <TableCell className="p-1.5 text-xs font-mono">{prize.number}</TableCell>
-                                                        <TableCell className="text-right p-1.5 text-xs">
+                                                        <TableCell className="p-1 text-xxs font-medium">{prize.prize}º</TableCell>
+                                                        <TableCell className="p-1 text-xxs font-mono">{prize.number}</TableCell>
+                                                        <TableCell className="text-right p-1 text-xxs">
                                                            <div className="flex items-center gap-1 justify-end">
                                                                 <span>{String(prize.group).padStart(2, '0')}</span>
                                                                 <PawPrint className="h-3 w-3 text-primary"/>
@@ -136,6 +110,25 @@ export default function DashboardPage() {
             ))}
         </Tabs>
       </section>
+        <Card>
+            <CardHeader className='p-4'>
+                <CardTitle className="flex items-center gap-2 text-xl">
+                     <PawPrint />
+                    <span>Grupos de Animais</span>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className='p-4 pt-0'>
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-2">
+                    {animalGroups.map((group) => (
+                        <div key={group.group} className="flex flex-col items-center p-1.5 rounded-md bg-muted/50">
+                            <span className="font-bold text-base">{String(group.group).padStart(2, '0')}</span>
+                            <span className="text-xs">{group.animal}</span>
+                            <span className="text-xxs text-muted-foreground">{group.numbers.join(', ')}</span>
+                        </div>
+                    ))}
+                </div>
+            </CardContent>
+        </Card>
     </div>
   );
 }
