@@ -1,54 +1,77 @@
 
 import { User } from './types';
-import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
+// import { db } from './firebase';
+// import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
+
+// Mock database in memory
+let mockUsers: User[] = [
+    {
+        id: '1',
+        name: 'Admin Jão',
+        email: 'jao-lm@hotmail.com',
+        password: '123456',
+        role: 'admin',
+        balance: 10000,
+    },
+    {
+        id: '2',
+        name: 'Usuário de Teste',
+        email: 'user@test.com',
+        password: 'password',
+        role: 'user',
+        balance: 500,
+    },
+     {
+        id: '3',
+        name: 'Conta de Descarga',
+        email: 'discharge@test.com',
+        password: 'password',
+        role: 'discharge',
+        balance: 99999,
+    },
+];
+let nextUserId = 4;
+
 
 /**
  * Mock login function.
  * @param email The user's email.
  * @param password The user's password.
- * @returns The user object if login is successful, otherwise null.
+ * @returns The user object if login is successful, otherwise throws an error.
  */
 export async function login(email: string, password_input: string): Promise<Omit<User, 'password'>> {
-    const usersRef = collection(db, "users");
-    const q = query(usersRef, where("email", "==", email));
-    
-    try {
-        const querySnapshot = await getDocs(q);
+    console.log("Attempting mock login for:", email);
+    const user = mockUsers.find(u => u.email === email);
 
-        if (querySnapshot.empty) {
-            throw new Error("Nenhum usuário encontrado com este e-mail.");
-        }
-        
-        const userDoc = querySnapshot.docs[0];
-        const user = userDoc.data() as User;
-        user.id = userDoc.id;
-
-        if (user.password !== password_input) {
-            throw new Error("Senha incorreta. Por favor, tente novamente.");
-        }
-
-        // Return a copy of the user object without the password
-        const { password, ...userWithoutPassword } = user;
-        return userWithoutPassword;
-
-    } catch (error: any) {
-        console.error("Firebase login error:", error);
-        throw new Error(error.message || "Ocorreu um erro durante o login. Por favor, tente mais tarde.");
+    if (!user) {
+        throw new Error("Nenhum usuário encontrado com este e-mail.");
     }
+
+    if (user.password !== password_input) {
+        throw new Error("Senha incorreta. Por favor, tente novamente.");
+    }
+    
+    // Return a copy of the user object without the password
+    const { password, ...userWithoutPassword } = user;
+    console.log("Mock login successful for:", userWithoutPassword);
+    return userWithoutPassword;
 }
 
-
+/**
+ * Mock signup function.
+ * @param name The user's name.
+ * @param email The user's email.
+ * @param password_input The user's password.
+ * @returns The newly created user object.
+ */
 export async function signup(name: string, email: string, password_input: string): Promise<User> {
-    const usersRef = collection(db, "users");
-    const q = query(usersRef, where("email", "==", email));
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
+    console.log("Attempting mock signup for:", email);
+    if (mockUsers.some(u => u.email === email)) {
         throw new Error("Este email já está cadastrado.");
     }
 
-    const newUser: Omit<User, 'id'> = {
+    const newUser: User = {
+        id: String(nextUserId++),
         name,
         email,
         password: password_input,
@@ -56,37 +79,38 @@ export async function signup(name: string, email: string, password_input: string
         balance: 0,
     };
 
-    const docRef = await addDoc(usersRef, newUser);
+    mockUsers.push(newUser);
     
     // Return a copy of the user object without the password
     const { password, ...userWithoutPassword } = newUser;
-    return { ...userWithoutPassword, id: docRef.id };
+    console.log("Mock signup successful for:", userWithoutPassword);
+    return userWithoutPassword;
 }
 
-
+/**
+ * Mock function to update user balance.
+ * @param userId The user's ID.
+ * @param newBalance The new balance.
+ * @returns The updated user object or null if not found.
+ */
 export async function updateUserBalance(userId: string, newBalance: number): Promise<Omit<User, 'password'> | null> {
-    const userRef = doc(db, "users", userId);
-    await updateDoc(userRef, {
-      balance: newBalance
-    });
-    
-    const updatedDoc = await getDoc(userRef);
-    if (!updatedDoc.exists()) {
-        return null;
+    const user = mockUsers.find(u => u.id === userId);
+    if (user) {
+        user.balance = newBalance;
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
     }
-
-    const updatedUser = updatedDoc.data() as User;
-    const { password, ...userWithoutPassword } = updatedUser;
-    return { ...userWithoutPassword, id: updatedDoc.id };
+    return null;
 }
 
+/**
+ * Mock function to get all users.
+ * @returns An array of all users.
+ */
 export async function getUsers(): Promise<User[]> {
-    const usersRef = collection(db, "users");
-    const querySnapshot = await getDocs(usersRef);
-    return querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        // Firebase documents might not have a password field, handle that
-        const { password, ...userWithoutPassword } = data;
-        return { ...userWithoutPassword, id: doc.id } as User;
+    // Return users without passwords
+    return mockUsers.map(u => {
+        const { password, ...userWithoutPassword } = u;
+        return userWithoutPassword;
     });
 }
