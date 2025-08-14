@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { Result } from '@/lib/types';
+import Image from 'next/image';
 
 
 export default function HomePage() {
@@ -65,7 +66,7 @@ export default function HomePage() {
                   </Button>
                 </div>
               </div>
-              <img
+              <Image
                 src="https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b.png"
                 width="600"
                 height="400"
