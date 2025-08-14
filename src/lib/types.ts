@@ -18,3 +18,10 @@ export type BetType =
   | 'duque_de_grupo'
   | 'terno_de_grupo'
   | 'passe';
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+}

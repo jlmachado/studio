@@ -14,13 +14,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/logo';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push('/dashboard');
+    // In a real app, you would handle user creation here.
+    // For this example, we'll just show a success message and redirect.
+    toast({
+      title: "Conta Criada com Sucesso!",
+      description: "Você já pode fazer o login com suas credenciais.",
+    });
+    router.push('/');
   };
 
   return (
