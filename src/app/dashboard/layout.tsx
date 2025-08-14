@@ -141,11 +141,11 @@ export default function DashboardLayout({
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:justify-end">
             <SidebarTrigger className="sm:hidden"/>
-             {user && user.role !== 'discharge' && (
+             {user && (
                  <div className="flex items-center gap-2 rounded-md border p-2">
                     <Wallet className="h-5 w-5 text-primary" />
                       <div className="flex flex-col">
-                         <span className='text-sm text-muted-foreground'>Saldo</span>
+                         <span className='text-sm text-muted-foreground'>{user.role === 'discharge' ? 'Saldo da Banca' : 'Saldo'}</span>
                          <span className="font-bold text-base text-primary leading-none">
                             {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                          </span>
