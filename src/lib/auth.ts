@@ -1,9 +1,11 @@
 
 import { User } from './types';
+import { db } from './firebase';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
 
-// This is a mock database of users.
 // In a real application, you would fetch this from a database.
-export let users: User[] = [
+// This is now a seed/initial data if the users collection is empty.
+export const initialUsers: User[] = [
   { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', password: '123456', role: 'admin', balance: 1000.00 },
   { id: '2', name: 'Regular User', email: 'user@example.com', password: 'password123', role: 'user', balance: 150.75 },
   { id: 'descarga-user', name: 'Descarga', email: 'descarga@bet.com', password: 'descarga', role: 'discharge', balance: 0},
@@ -16,24 +18,37 @@ export let users: User[] = [
  * @param password The user's password.
  * @returns The user object if login is successful, otherwise null.
  */
-export function login(email: string, password_input: string): User {
-  const user = users.find(u => u.email === email);
-  if (user && user.password === password_input) {
-    // Return a copy of the user object without the password
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
-  }
-  throw new Error("Credenciais inválidas. Por favor, tente novamente.");
+export async function login(email: string, password_input: string): Promise<User> {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where("email", "==", email));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        throw new Error("Credenciais inválidas. Por favor, tente novamente.");
+    }
+    
+    const userDoc = querySnapshot.docs[0];
+    const user = userDoc.data() as User;
+    user.id = userDoc.id;
+
+    if (user && user.password === password_input) {
+        // Return a copy of the user object without the password
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+    }
+    throw new Error("Credenciais inválidas. Por favor, tente novamente.");
 }
 
-export function signup(name: string, email: string, password_input: string): User {
-    const existingUser = users.find(u => u.email === email);
-    if (existingUser) {
+export async function signup(name: string, email: string, password_input: string): Promise<User> {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where("email", "==", email));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
         throw new Error("Este email já está cadastrado.");
     }
 
-    const newUser: User = {
-        id: `user-${Date.now()}`,
+    const newUser: Omit<User, 'id'> = {
         name,
         email,
         password: password_input,
@@ -41,25 +56,36 @@ export function signup(name: string, email: string, password_input: string): Use
         balance: 0,
     };
 
-    users.push(newUser);
+    const docRef = await addDoc(usersRef, newUser);
     
     // Return a copy of the user object without the password
     const { password, ...userWithoutPassword } = newUser;
-    return userWithoutPassword;
+    return { ...userWithoutPassword, id: docRef.id };
 }
 
 
-export function updateUserBalance(userId: string, newBalance: number): Omit<User, 'password'> | null {
-    const userIndex = users.findIndex(u => u.id === userId);
-    if (userIndex === -1) {
-        console.error("Usuário não encontrado para atualização de saldo.");
+export async function updateUserBalance(userId: string, newBalance: number): Promise<Omit<User, 'password'> | null> {
+    const userRef = doc(db, "users", userId);
+    await updateDoc(userRef, {
+      balance: newBalance
+    });
+    
+    const updatedDoc = await getDoc(userRef);
+    if (!updatedDoc.exists()) {
         return null;
     }
-    users[userIndex].balance = newBalance;
-    
-    // In a real app, you'd save this to the DB.
-    // For session storage, the calling function will handle it.
-    
-    const { password, ...userWithoutPassword } = users[userIndex];
-    return userWithoutPassword;
+
+    const updatedUser = updatedDoc.data() as User;
+    const { password, ...userWithoutPassword } = updatedUser;
+    return { ...userWithoutPassword, id: updatedDoc.id };
+}
+
+export async function getUsers(): Promise<User[]> {
+    const usersRef = collection(db, "users");
+    const querySnapshot = await getDocs(usersRef);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        const { password, ...userWithoutPassword } = data;
+        return { ...userWithoutPassword, id: doc.id } as User;
+    });
 }

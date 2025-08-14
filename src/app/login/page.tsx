@@ -28,11 +28,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('123456');
   const [error, setError] = useState<string | null>(null);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      const user = login(email, password);
+      const user = await login(email, password);
       sessionStorage.setItem('user', JSON.stringify(user));
       toast({
         title: 'Login bem-sucedido!',

@@ -160,7 +160,7 @@ function NewBetForm() {
     };
 
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
         toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
@@ -232,10 +232,10 @@ function NewBetForm() {
             });
         });
         
-        const { pouleId } = saveBet(betsToSave);
+        const { pouleId } = await saveBet(betsToSave);
         
         const newBalance = currentBalance - totalBetAmount;
-        const updatedUser = updateUserBalance(user.id, newBalance);
+        const updatedUser = await updateUserBalance(user.id, newBalance);
         if (updatedUser) {
           sessionStorage.setItem('user', JSON.stringify(updatedUser));
           setUser(updatedUser);
@@ -420,5 +420,3 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
-
-    

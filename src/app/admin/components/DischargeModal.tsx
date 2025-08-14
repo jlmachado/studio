@@ -36,7 +36,7 @@ export function DischargeModal({ currentThreshold, onThresholdUpdate }: Discharg
         }
     }, [isOpen, currentThreshold]);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const numericThreshold = Number(threshold);
         if (isNaN(numericThreshold) || numericThreshold <= 0) {
             toast({
@@ -46,7 +46,7 @@ export function DischargeModal({ currentThreshold, onThresholdUpdate }: Discharg
             });
             return;
         }
-        setDischargeThreshold(numericThreshold);
+        await setDischargeThreshold(numericThreshold);
         toast({
             title: "Limite de Descarga Atualizado",
             description: `O novo limite para prêmios é de ${numericThreshold.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`,

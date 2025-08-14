@@ -1,4 +1,5 @@
 
+'use client';
 
 import {
   Card,
@@ -17,15 +18,22 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { extractions, animalGroups, results } from '@/lib/data';
+import { extractions, animalGroups, getResults } from '@/lib/data';
 import { Clock, PawPrint, Trophy, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffect, useState } from 'react';
+import { Result } from '@/lib/types';
 
 export default function DashboardPage() {
     const today = new Date();
     const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
+    const [results, setResults] = useState<Result[]>([]);
+
+    useEffect(() => {
+        getResults().then(setResults);
+    }, []);
 
   return (
     <div className="flex flex-col gap-8">

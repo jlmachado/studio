@@ -1,18 +1,27 @@
 
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { animalGroups, extractions, results } from '@/lib/data';
+import { animalGroups, extractions, getResults } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffect, useState } from 'react';
+import { Result } from '@/lib/types';
 
 
 export default function HomePage() {
     const today = new Date();
     const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
+    const [results, setResults] = useState<Result[]>([]);
+
+    useEffect(() => {
+        getResults().then(setResults);
+    }, []);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">

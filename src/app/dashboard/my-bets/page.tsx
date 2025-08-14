@@ -19,7 +19,7 @@ export default function MyBetsPage() {
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
       setUser(parsedUser);
-      setBets(getBetsByUserId(parsedUser.id));
+      getBetsByUserId(parsedUser.id).then(setBets);
     }
   }, []);
   
@@ -68,6 +68,7 @@ export default function MyBetsPage() {
               <TableBody>
                 {bets.map((bet) => {
                     const isCancelled = bet.status === 'cancelled';
+                    const createdAt = bet.createdAt as Date;
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground")}>
                             <TableCell className="font-mono text-xs">
@@ -76,7 +77,7 @@ export default function MyBetsPage() {
                             <TableCell>
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4"/>
-                                    <span>{new Intl.DateTimeFormat('pt-BR').format(bet.createdAt)}</span>
+                                    <span>{new Intl.DateTimeFormat('pt-BR').format(createdAt)}</span>
                                 </div>
                             </TableCell>
                             <TableCell>

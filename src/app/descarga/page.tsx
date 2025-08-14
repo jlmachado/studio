@@ -8,7 +8,7 @@ import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, AlertTriangl
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getDischargedBets, cancelBet } from "@/lib/data";
-import { users } from "@/lib/auth";
+import { getUsers } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,18 +28,22 @@ import { useToast } from "@/hooks/use-toast";
 export default function DischargedBetsPage() {
   const [bets, setBets] = useState<Bet[]>([]);
   const { toast } = useToast();
+  const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
 
-  const refreshData = () => {
-      setBets(getDischargedBets());
+
+  const refreshData = async () => {
+      setBets(await getDischargedBets());
+      const users = await getUsers();
+      setUserMap(new Map(users.map(u => [u.id, u])));
   }
 
   useEffect(() => {
     refreshData();
   }, []);
 
-  const handleCancelBet = (betId: string) => {
+  const handleCancelBet = async (betId: string) => {
      try {
-            cancelBet(betId);
+            await cancelBet(betId);
             toast({
                 title: "Aposta Cancelada!",
                 description: `A aposta ${betId} foi cancelada com sucesso.`,
@@ -92,8 +96,10 @@ export default function DischargedBetsPage() {
               </TableHeader>
               <TableBody>
                 {bets.map((bet) => {
-                    const betUser = users.find(u => u.id === bet.userId);
+                    const betUser = userMap.get(bet.userId);
                     const isCancelled = bet.status === 'cancelled';
+                    const createdAt = bet.createdAt as Date;
+
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", !isCancelled && "bg-orange-500/10")}>
                              <TableCell>
@@ -111,7 +117,7 @@ export default function DischargedBetsPage() {
                             <TableCell>
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4"/>
-                                    <span>{new Intl.DateTimeFormat('pt-BR').format(bet.createdAt)}</span>
+                                    <span>{new Intl.DateTimeFormat('pt-BR').format(createdAt)}</span>
                                 </div>
                             </TableCell>
                             <TableCell>

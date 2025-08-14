@@ -30,11 +30,11 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
 
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-        signup(name, email, password);
+        await signup(name, email, password);
         toast({
           title: "Conta Criada com Sucesso!",
           description: "Você já pode fazer o login com suas credenciais.",

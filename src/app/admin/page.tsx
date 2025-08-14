@@ -5,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy } from "lucide-react";
-import { users } from "@/lib/auth";
-import { getAllBets, extractions, getDischargeThreshold, getDischargedBets } from "@/lib/data";
+import { getUsers } from "@/lib/auth";
+import { getAllBets, getDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -39,11 +39,20 @@ export default function AdminPage() {
     const [allBets, setAllBets] = useState<Bet[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [dischargeThreshold, setDischargeThreshold] = useState(0);
+    const [dischargedBets, setDischargedBets] = useState<Bet[]>([]);
+    const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
     
-    const refreshData = () => {
-         setAllBets(getAllBets());
-         setAllUsers([...users.filter(u => u.role !== 'discharge')]);
-         setDischargeThreshold(getDischargeThreshold());
+    const refreshData = async () => {
+         const bets = await getAllBets();
+         const users = await getUsers();
+         const threshold = await getDischargeThreshold();
+         const discharged = await getDischargedBets();
+
+         setAllBets(bets);
+         setAllUsers(users.filter(u => u.role !== 'discharge'));
+         setDischargeThreshold(threshold);
+         setDischargedBets(discharged);
+         setUserMap(new Map(users.map(u => [u.id, u])));
     }
 
     useEffect(() => {
@@ -53,7 +62,7 @@ export default function AdminPage() {
     const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
     const totalUsers = allUsers.length;
     const totalCambistas = allUsers.filter(u => u.role === 'admin').length; 
-    const totalDischargedAmount = getDischargedBets().reduce((acc, bet) => acc + bet.amount, 0);
+    const totalDischargedAmount = dischargedBets.reduce((acc, bet) => acc + bet.amount, 0);
 
     const bankBalance = 50000; 
 
@@ -165,7 +174,7 @@ export default function AdminPage() {
               </TableHeader>
               <TableBody>
                 {allBets.slice(0, 5).map((bet) => {
-                    const betUser = users.find(u => u.id === bet.userId);
+                    const betUser = userMap.get(bet.userId);
                     return (
                         <TableRow key={bet.id}>
                             <TableCell>

@@ -1,4 +1,6 @@
 
+import { Timestamp } from "firebase/firestore";
+
 export type Contest = {
   id: string;
   time: string;
@@ -46,6 +48,7 @@ export type Prize = {
 };
 
 export type Result = {
+  id?: string; // Firestore document ID
   extractionId: string;
   contestId: string;
   prizes: Prize[];
@@ -64,6 +67,6 @@ export type Bet = {
     prizeRange: string;
     numbers: string;
     amount: number;
-    createdAt: Date;
+    createdAt: Date | Timestamp;
     status: 'active' | 'cancelled' | 'discharged' | 'won' | 'lost';
 }

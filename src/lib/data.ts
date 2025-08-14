@@ -1,19 +1,27 @@
 
 import type { Extraction, AnimalGroup, Result, Bet } from './types';
-import { users, updateUserBalance } from './auth';
+import { db } from './firebase';
+import { collection, doc, getDoc, setDoc, addDoc, query, where, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
 
 // This would be stored in a database in a real application.
-let dischargeThreshold = 1000;
+// Let's use a config document in Firestore.
+const configDocRef = doc(db, 'config', 'main');
 
-export const setDischargeThreshold = (newThreshold: number) => {
-    dischargeThreshold = newThreshold;
-    return dischargeThreshold;
+
+export const setDischargeThreshold = async (newThreshold: number) => {
+    await setDoc(configDocRef, { dischargeThreshold: newThreshold }, { merge: true });
+    return newThreshold;
 }
 
-export const getDischargeThreshold = () => {
-    return dischargeThreshold;
+export const getDischargeThreshold = async () => {
+    const docSnap = await getDoc(configDocRef);
+    if (docSnap.exists()) {
+        return docSnap.data().dischargeThreshold || 1000;
+    }
+    return 1000; // Default value
 }
 
+// These are constants and can remain in the code
 export const extractions: Extraction[] = [
   {
     id: 'rio',
@@ -111,141 +119,118 @@ export const betTypes = [
     { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
 ]
 
-export let results: Result[] = [
-  {
-    extractionId: 'rio',
-    contestId: 'ptm-rio-11',
-    prizes: [
-      { prize: 1, number: '4568', ...findGroup('4568') },
-      { prize: 2, number: '1234', ...findGroup('1234') },
-      { prize: 3, number: '7890', ...findGroup('7890') },
-      { prize: 4, number: '3456', ...findGroup('3456') },
-      { prize: 5, number: '9876', ...findGroup('9876') },
-    ]
-  },
-  {
-    extractionId: 'rio',
-    contestId: 'pt-rio',
-     prizes: [
-      { prize: 1, number: '1122', ...findGroup('1122') },
-      { prize: 2, number: '3344', ...findGroup('3344') },
-      { prize: 3, number: '5566', ...findGroup('5566') },
-      { prize: 4, number: '7788', ...findGroup('7788') },
-      { prize: 5, number: '9900', ...findGroup('9900') },
-    ]
-  },
-  {
-    extractionId: 'lk_goias',
-    contestId: 'lk-11',
-    prizes: [
-        { prize: 1, number: '8877', ...findGroup('8877') },
-        { prize: 2, number: '6655', ...findGroup('6655') },
-        { prize: 3, number: '4433', ...findGroup('4433') },
-        { prize: 4, number: '2211', ...findGroup('2211') },
-        { prize: 5, number: '0099', ...findGroup('0099') },
-    ]
-  }
-];
 
-export function addResult(newResult: Result) {
-    const existingResultIndex = results.findIndex(r => r.contestId === newResult.contestId);
-    if (existingResultIndex !== -1) {
+export async function addResult(newResult: Result) {
+    const resultsRef = collection(db, "results");
+    const q = query(resultsRef, where("contestId", "==", newResult.contestId));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
         // Replace existing result
-        results[existingResultIndex] = newResult;
+        const docRef = querySnapshot.docs[0].ref;
+        await setDoc(docRef, newResult);
     } else {
         // Add new result
-        results.push(newResult);
+        await addDoc(resultsRef, newResult);
     }
     // In a real app, you'd also process winning bets here.
 }
 
-
-// Mock database for bets
-let bets: Bet[] = [
-    { id: 'bet-0', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Milhar', prizeRange: '1', numbers: '1234', amount: 1, createdAt: new Date(new Date().setDate(new Date().getDate() -1)), status: 'active'},
-    { id: 'bet-1', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Centena', prizeRange: '1-5', numbers: '456', amount: 0.5, createdAt: new Date(new Date().setDate(new Date().getDate() -1)), status: 'active' },
-    { id: 'bet-2', pouleId: 'POULE-DEMO-2', userId: '1', extractionId: 'lk_goias', extractionName: 'LK Goiás', contestId: 'lk-11', contestName: 'LK', contestTime: '11:20', betType: 'Grupo', prizeRange: '1', numbers: '15', amount: 10, createdAt: new Date(), status: 'active' },
-];
-let betIdCounter = 3;
+export async function getResults(): Promise<Result[]> {
+    const resultsRef = collection(db, "results");
+    const querySnapshot = await getDocs(resultsRef);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
+}
 
 
-export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): { pouleId: string } {
+export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
     const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    const createdAt = new Date();
+    const createdAt = Timestamp.now();
     
-    const dischargeUser = users.find(u => u.role === 'discharge');
-    if (!dischargeUser) {
-        throw new Error("Usuário de descarga não encontrado.");
-    }
-    
-    const currentDischargeThreshold = getDischargeThreshold();
+    const currentDischargeThreshold = await getDischargeThreshold();
+    const batch = writeBatch(db);
+    const betsCollectionRef = collection(db, 'bets');
 
     betsToSave.forEach(bet => {
         const betTypeInfo = betTypes.find(bt => bt.label === bet.betType);
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
+        const newBetDocRef = doc(betsCollectionRef);
         const newBet: Bet = {
             ...bet,
-            id: `bet-${betIdCounter++}`,
+            id: newBetDocRef.id,
             pouleId: pouleId,
             createdAt: createdAt,
             status: status
         };
 
-        if (status === 'discharged') {
-            console.log(`Aposta ${newBet.id} enviada para descarga. Prêmio potencial: ${potentialPrize}`);
-            // The bet is associated with the original user, but the status indicates it's offloaded.
-            // A separate view will be needed for the discharge user to see these bets.
-        }
-
-        bets.push(newBet);
+        batch.set(newBetDocRef, newBet);
     });
-    
+
+    await batch.commit();
     return { pouleId };
 }
 
-export function cancelBet(betId: string): Bet | null {
-    const betIndex = bets.findIndex(b => b.id === betId);
-    if (betIndex === -1) {
+export async function cancelBet(betId: string): Promise<Bet | null> {
+    const betRef = doc(db, "bets", betId);
+    const betDoc = await getDoc(betRef);
+
+    if (!betDoc.exists()) {
         throw new Error("Aposta não encontrada para cancelamento.");
     }
-
-    const betToCancel = bets[betIndex];
+    
+    const betToCancel = betDoc.data() as Bet;
+    
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
     }
     
     if (betToCancel.status !== 'discharged') {
-        const user = users.find(u => u.id === betToCancel.userId);
-        if (!user) {
-            // This case should ideally not happen if data is consistent
+        const userRef = doc(db, "users", betToCancel.userId);
+        const userDoc = await getDoc(userRef);
+
+        if (!userDoc.exists()) {
             throw new Error("Usuário da aposta não encontrado. Não foi possível estornar o valor.");
         }
-
-        // Return the amount to user's balance
-        const updatedUser = updateUserBalance(user.id, user.balance + betToCancel.amount);
-        if (!updatedUser) {
-            // This would indicate a problem with updateUserBalance
-            throw new Error("Falha ao atualizar o saldo do usuário.");
-        }
+        const user = userDoc.data();
+        await updateDoc(userRef, { balance: user.balance + betToCancel.amount });
     }
 
-
-    // Update bet status
-    bets[betIndex].status = 'cancelled';
+    await updateDoc(betRef, { status: 'cancelled' });
     
-    return bets[betIndex];
+    const updatedBetDoc = await getDoc(betRef);
+    return updatedBetDoc.data() as Bet;
 }
 
-export function getBetsByUserId(userId: string): Bet[] {
-    return bets.filter(b => b.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+function betFromDoc(doc: any): Bet {
+     const data = doc.data();
+     return {
+        ...data,
+        id: doc.id,
+        createdAt: (data.createdAt as Timestamp).toDate(),
+     } as Bet
 }
 
-export function getAllBets(): Bet[] {
-    return [...bets].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+export async function getBetsByUserId(userId: string): Promise<Bet[]> {
+    const betsRef = collection(db, "bets");
+    const q = query(betsRef, where("userId", "==", userId));
+    const querySnapshot = await getDocs(q);
+    const bets = querySnapshot.docs.map(betFromDoc);
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
-export function getDischargedBets(): Bet[] {
-    return bets.filter(b => b.status === 'discharged' || b.status === 'cancelled').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+export async function getAllBets(): Promise<Bet[]> {
+    const querySnapshot = await getDocs(collection(db, "bets"));
+    const bets = querySnapshot.docs.map(betFromDoc);
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+}
+
+export async function getDischargedBets(): Promise<Bet[]> {
+    const betsRef = collection(db, "bets");
+    const q = query(betsRef, where("status", "in", ["discharged", "cancelled"]));
+    const querySnapshot = await getDocs(q);
+    const bets = querySnapshot.docs.map(betFromDoc);
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }

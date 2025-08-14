@@ -47,7 +47,7 @@ export default function ResultsPage() {
   }
 
 
-  const handleProcessResults = (e: React.FormEvent) => {
+  const handleProcessResults = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
 
@@ -74,7 +74,7 @@ export default function ResultsPage() {
             }))
         };
         
-        addResult(newResult);
+        await addResult(newResult);
 
         // Simulate processing delay
         setTimeout(() => {
