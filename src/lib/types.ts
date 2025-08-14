@@ -65,5 +65,5 @@ export type Bet = {
     numbers: string;
     amount: number;
     createdAt: Date;
-    status: 'active' | 'cancelled' | 'discharged';
+    status: 'active' | 'cancelled' | 'discharged' | 'won' | 'lost';
 }

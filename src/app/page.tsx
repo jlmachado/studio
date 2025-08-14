@@ -2,13 +2,18 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus } from 'lucide-react';
+import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { animalGroups } from '@/lib/data';
+import { animalGroups, extractions, results } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 export default function HomePage() {
+    const today = new Date();
+    const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 flex items-center justify-between h-20 px-4 md:px-8 bg-background/80 backdrop-blur-sm border-b">
@@ -61,6 +66,74 @@ export default function HomePage() {
               />
             </div>
           </div>
+        </section>
+
+        <section className="w-full py-12 md:py-24 lg:py-32">
+           <div className="container px-4 md:px-6">
+                 <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-3xl font-bold font-headline text-primary">
+                        Resultados do Dia
+                    </h2>
+                    <span className='text-muted-foreground'>{formattedDate}</span>
+                </div>
+                <Tabs defaultValue={extractions[0].id} className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        {extractions.map((extraction) => (
+                            <TabsTrigger key={extraction.id} value={extraction.id}>{extraction.name}</TabsTrigger>
+                        ))}
+                    </TabsList>
+                    {extractions.map((extraction) => (
+                        <TabsContent key={extraction.id} value={extraction.id}>
+                            <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                                {extraction.contests.map((contest) => {
+                                    const result = results.find(r => r.contestId === contest.id);
+                                    return (
+                                        <Card key={contest.id} className="flex flex-col">
+                                            <CardHeader className="flex-row items-center justify-between p-2">
+                                                <CardTitle className="text-xs font-bold flex items-center gap-1">
+                                                    <Clock className="h-3 w-3"/>
+                                                    {contest.name} - {contest.time}
+                                                </CardTitle>
+                                            </CardHeader>
+                                            <CardContent className="flex-1 p-0">
+                                            {result ? (
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead className="w-[25px] p-1 text-xxs h-6">Prêmio</TableHead>
+                                                            <TableHead className="p-1 text-xxs h-6">Número</TableHead>
+                                                            <TableHead className="text-right p-1 text-xxs h-6">Grupo</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {result.prizes.map((prize) => (
+                                                            <TableRow key={prize.prize}>
+                                                                <TableCell className="p-1 text-xxs font-medium">{prize.prize}º</TableCell>
+                                                                <TableCell className="p-1 text-xxs font-mono">{prize.number}</TableCell>
+                                                                <TableCell className="text-right p-1 text-xxs">
+                                                                <div className="flex items-center gap-1 justify-end">
+                                                                        <span>{String(prize.group).padStart(2, '0')}</span>
+                                                                        <PawPrint className="h-3 w-3 text-primary"/>
+                                                                    </div>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            ) : (
+                                                <div className="flex items-center justify-center h-full text-sm text-muted-foreground p-4">
+                                                    Aguardando resultado...
+                                                </div>
+                                            )}
+                                            </CardContent>
+                                        </Card>
+                                    )
+                                })}
+                            </div>
+                        </TabsContent>
+                    ))}
+                </Tabs>
+           </div>
         </section>
 
         <section id="how-it-works" className="w-full py-12 md:py-24 lg:py-32">

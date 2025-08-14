@@ -1,3 +1,4 @@
+
 import type { Extraction, AnimalGroup, Result, Bet } from './types';
 import { users, updateUserBalance } from './auth';
 
@@ -82,16 +83,19 @@ export const animalGroups: AnimalGroup[] = [
   { group: 25, animal: 'Vaca', numbers: ['97', '98', '99', '00'] },
 ];
 
-function findGroup(number: string): AnimalGroup {
+export function findGroup(number: string): Omit<AnimalGroup, 'numbers'> {
     const lastTwoDigits = number.slice(-2);
-    const group = animalGroups.find(g => g.numbers.includes(lastTwoDigits));
+    let groupNumber = Math.ceil(parseInt(lastTwoDigits) / 4);
+    if (parseInt(lastTwoDigits) === 0) groupNumber = 25;
+    
+    const group = animalGroups.find(g => g.group === groupNumber);
     if (!group) {
-        // Handle the '00' case for group 25
-        if (lastTwoDigits === '00') return animalGroups[24];
         throw new Error(`Group not found for number ${number}`);
     }
-    return group;
+    const { numbers, ...rest } = group;
+    return rest;
 }
+
 
 export const betTypes = [
     { value: 'milhar', label: 'Milhar (5.000)', multiplier: 5000 },
@@ -107,7 +111,7 @@ export const betTypes = [
     { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
 ]
 
-export const results: Result[] = [
+export let results: Result[] = [
   {
     extractionId: 'rio',
     contestId: 'ptm-rio-11',
@@ -142,6 +146,19 @@ export const results: Result[] = [
     ]
   }
 ];
+
+export function addResult(newResult: Result) {
+    const existingResultIndex = results.findIndex(r => r.contestId === newResult.contestId);
+    if (existingResultIndex !== -1) {
+        // Replace existing result
+        results[existingResultIndex] = newResult;
+    } else {
+        // Add new result
+        results.push(newResult);
+    }
+    // In a real app, you'd also process winning bets here.
+}
+
 
 // Mock database for bets
 let bets: Bet[] = [
@@ -230,5 +247,5 @@ export function getAllBets(): Bet[] {
 }
 
 export function getDischargedBets(): Bet[] {
-    return bets.filter(b => b.status === 'discharged').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return bets.filter(b => b.status === 'discharged' || b.status === 'cancelled').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

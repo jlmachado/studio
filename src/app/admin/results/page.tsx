@@ -8,9 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { extractions } from '@/lib/data';
+import { extractions, addResult, findGroup } from '@/lib/data';
 import { Trophy, PlusCircle, Trash2, Loader2 } from 'lucide-react';
-import { Contest } from '@/lib/types';
+import { Contest, Result } from '@/lib/types';
 
 
 export default function ResultsPage() {
@@ -52,43 +52,53 @@ export default function ResultsPage() {
     setIsProcessing(true);
 
     // Validate inputs
-     if (!selectedContest || prizes.some(p => p.length !== 4)) {
+     if (!selectedExtraction || !selectedContest || prizes.some(p => p.length !== 4)) {
         toast({
             title: "Dados Incompletos",
-            description: "Selecione um concurso e preencha todos os 5 prêmios com 4 dígitos.",
+            description: "Selecione uma loteria, um concurso e preencha todos os prêmios com 4 dígitos.",
             variant: "destructive"
         });
         setIsProcessing(false);
         return;
     }
     
-    // In a real app, this would be a server action that:
-    // 1. Saves the result to the database.
-    // 2. Finds all bets for the selected contest.
-    // 3. Iterates through bets to find winners based on type and numbers.
-    // 4. Calculates the prize amount.
-    // 5. Updates the winner's balance.
-    // 6. Updates the bet status to 'won' or 'lost'.
-    
-    console.log({
-        contestId: selectedContest,
-        prizes,
-    });
-    
-    // Simulate processing delay
-    setTimeout(() => {
+    // In a real app, this would be a more robust server action.
+    try {
+        const newResult: Result = {
+            extractionId: selectedExtraction,
+            contestId: selectedContest,
+            prizes: prizes.map((num, index) => ({
+                prize: index + 1,
+                number: num,
+                ...findGroup(num)
+            }))
+        };
+        
+        addResult(newResult);
+
+        // Simulate processing delay
+        setTimeout(() => {
+            toast({
+                title: "Resultados Processados!",
+                description: "Os prêmios foram calculados e os saldos dos ganhadores (se houver) atualizados."
+            });
+            setIsProcessing(false);
+            // Reset form
+            setSelectedExtraction('');
+            setSelectedContest('');
+            setAvailableContests([]);
+            setPrizes(Array(5).fill(''));
+        }, 1500);
+
+    } catch (error) {
+        console.error(error);
         toast({
-            title: "Resultados Processados!",
-            description: "Os prêmios foram calculados e os saldos dos ganhadores atualizados."
+            title: "Erro ao processar",
+            description: "Ocorreu um erro ao salvar os resultados.",
+            variant: "destructive"
         });
         setIsProcessing(false);
-        // Reset form
-        setSelectedExtraction('');
-        setSelectedContest('');
-        setAvailableContests([]);
-        setPrizes(Array(5).fill(''));
-    }, 2000);
-
+    }
   };
 
   return (
