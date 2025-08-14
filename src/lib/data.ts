@@ -131,8 +131,12 @@ export const results: Result[] = [
 ];
 
 // Mock database for bets
-let bets: Bet[] = [];
-let betIdCounter = 1;
+let bets: Bet[] = [
+    { id: 'bet-0', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Milhar', prizeRange: '1', numbers: '1234', amount: 1, createdAt: new Date(new Date().setDate(new Date().getDate() -1))},
+    { id: 'bet-1', pouleId: 'POULE-DEMO-1', userId: '2', extractionId: 'rio', extractionName: 'Rio', contestId: 'pt-rio', contestName: 'PT', contestTime: '14:20', betType: 'Centena', prizeRange: '1-5', numbers: '456', amount: 0.5, createdAt: new Date(new Date().setDate(new Date().getDate() -1)) },
+    { id: 'bet-2', pouleId: 'POULE-DEMO-2', userId: '1', extractionId: 'lk_goias', extractionName: 'LK Goiás', contestId: 'lk-11', contestName: 'LK', contestTime: '11:20', betType: 'Grupo', prizeRange: '1', numbers: '15', amount: 10, createdAt: new Date() },
+];
+let betIdCounter = 3;
 
 
 export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[]): { pouleId: string } {
@@ -155,4 +159,8 @@ export function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId'>[])
 
 export function getBetsByUserId(userId: string): Bet[] {
     return bets.filter(b => b.userId === userId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+export function getAllBets(): Bet[] {
+    return [...bets].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }

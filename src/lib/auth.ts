@@ -3,7 +3,7 @@ import { User } from './types';
 
 // This is a mock database of users.
 // In a real application, you would fetch this from a database.
-const users: User[] = [
+export const users: User[] = [
   { id: '1', name: 'Admin User', email: 'jao-lm@hotmail.com', role: 'admin', balance: 1000.00 },
   { id: '2', name: 'Regular User', email: 'user@example.com', role: 'user', balance: 150.75 },
 ];
