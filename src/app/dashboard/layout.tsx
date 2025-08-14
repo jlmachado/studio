@@ -106,7 +106,7 @@ export default function DashboardLayout({
                       <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                          <span className='text-sm text-muted-foreground'>Saldo</span>
                          <span className="font-bold text-lg text-primary">
-                            {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            {user.balance?.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                          </span>
                       </div>
                     </div>
