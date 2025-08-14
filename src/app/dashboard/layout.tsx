@@ -125,7 +125,7 @@ export default function DashboardLayout({
                       <div className="flex flex-col">
                          <span className='text-xs text-muted-foreground'>Saldo</span>
                          <span className="font-bold text-base text-primary leading-none">
-                            {user.balance?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                          </span>
                       </div>
                 </div>
