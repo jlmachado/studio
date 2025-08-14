@@ -94,9 +94,10 @@ function NewBetForm() {
     }
 
     const totalBetAmount = betAmountPerLine * numberLines.length * selectedContests.size;
+    const currentBalance = user.balance ?? 0;
 
-    if (user.balance < totalBetAmount) {
-        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${user.balance.toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
+    if (currentBalance < totalBetAmount) {
+        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${currentBalance.toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
         return;
     }
     
@@ -131,7 +132,7 @@ function NewBetForm() {
             });
         });
         
-        const newBalance = user.balance - totalBetAmount;
+        const newBalance = currentBalance - totalBetAmount;
         const updatedUser = updateUserBalance(user.id, newBalance);
         sessionStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
@@ -268,7 +269,7 @@ function NewBetForm() {
                     <AlertTitle className="text-primary">Resumo da Aposta</AlertTitle>
                     <AlertDescription className="font-bold text-lg">
                        {numberLinesCount > 0 ? `${numberLinesCount} linha(s) x ` : ''}
-                       {selectedContests.size} concurso(s) x R$ {parseFloat(amount).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
+                       {selectedContests.size} concurso(s) x R$ {(parseFloat(amount) || 0).toFixed(2)} = Total R$ {totalAmount.toFixed(2)}
                     </AlertDescription>
                 </Alert>
             )}
