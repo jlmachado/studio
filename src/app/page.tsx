@@ -73,6 +73,7 @@ export default function HomePage() {
                   </Button>
                 </div>
               </div>
+              {carouselImages && carouselImages.length > 0 && (
                <Carousel
                 opts={{
                     align: "start",
@@ -105,6 +106,7 @@ export default function HomePage() {
                 <CarouselPrevious />
                 <CarouselNext />
                 </Carousel>
+              )}
             </div>
           </div>
         </section>

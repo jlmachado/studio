@@ -14,12 +14,14 @@ const getSiteConfig = async (): Promise<any> => {
     if (docSnap.exists()) {
         return docSnap.data();
     }
-    // Default config if nothing is in the database
-    return {
+    // Default config if nothing is in the database, also writes it back.
+    const defaultConfig = {
         dischargeThreshold: 1000,
         homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
         appLogoUrl: 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
     };
+    await setDoc(settingsDocRef, defaultConfig);
+    return defaultConfig;
 };
 
 export const getLogo = async (): Promise<string> => {
