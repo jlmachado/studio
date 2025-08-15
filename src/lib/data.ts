@@ -486,16 +486,14 @@ export async function getFinancialReport(userId: string, startDateInput: Date, e
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
-    // Normalize dates to avoid timezone issues.
-    // Set start date to the beginning of the day (00:00:00).
+    // Correctly normalize dates to avoid timezone issues.
     const startDate = new Date(startDateInput.getFullYear(), startDateInput.getMonth(), startDateInput.getDate(), 0, 0, 0, 0);
-    // Set end date to the end of the day (23:59:59).
     const endDate = new Date(endDateInput.getFullYear(), endDateInput.getMonth(), endDateInput.getDate(), 23, 59, 59, 999);
     
     const allUserBets = await getBetsByUserId(userId);
 
     const betsInPeriod = allUserBets.filter(bet => {
-        const betDate = bet.createdAt as Date; // getBetsByUserId already converts it
+        const betDate = bet.createdAt as Date; // getBetsByUserId already converts it to Date
         return betDate >= startDate && betDate <= endDate;
     });
 
@@ -542,5 +540,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
-    
