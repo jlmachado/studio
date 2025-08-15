@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, UserPlus, Percent, Loader2 } from 'lucide-react';
+import { ArrowLeft, UserPlus, Percent, Loader2, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { signup, getUserById, updateUser } from '@/lib/auth';
@@ -30,6 +30,7 @@ function CreateUserForm() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<User['role']>('user');
   const [commission, setCommission] = useState<number | string>('');
+  const [balance, setBalance] = useState<number | string>('');
 
   useEffect(() => {
     if (userId) {
@@ -40,6 +41,7 @@ function CreateUserForm() {
           setName(user.name);
           setEmail(user.email);
           setRole(user.role);
+          setBalance(user.balance);
           if (user.role === 'cambista') {
             setCommission(user.commission || '');
           }
@@ -61,6 +63,7 @@ function CreateUserForm() {
             name,
             email,
             role,
+            balance: Number(balance),
             ...(role === 'cambista' && { commission: Number(commission) }),
         });
         toast({
@@ -144,16 +147,35 @@ function CreateUserForm() {
                 </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder={isEditing ? 'Deixe em branco para não alterar' : '********'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required={!isEditing}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                <Label htmlFor="password">Senha</Label>
+                <Input
+                    id="password"
+                    type="password"
+                    placeholder={isEditing ? 'Deixe em branco para não alterar' : '********'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required={!isEditing}
+                />
+                </div>
+                 {isEditing && (
+                    <div className="space-y-2">
+                        <Label htmlFor="balance">Saldo (R$)</Label>
+                         <div className="relative">
+                            <Input
+                                id="balance"
+                                type="number"
+                                placeholder="Ex: 100.50"
+                                value={balance}
+                                onChange={(e) => setBalance(e.target.value)}
+                                className="pl-8"
+                                required
+                            />
+                            <Wallet className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                )}
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

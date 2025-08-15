@@ -142,8 +142,19 @@ export async function getUserById(id: string): Promise<User | undefined> {
 export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'password'>>): Promise<User | null> {
     const userIndex = mockUsers.findIndex(u => u.id === id);
     if (userIndex > -1) {
-        mockUsers[userIndex] = { ...mockUsers[userIndex], ...data };
-        const { password, ...userWithoutPassword } = mockUsers[userIndex];
+        const currentUser = mockUsers[userIndex];
+        
+        // Create a new object with the updated data
+        const updatedUser: User = {
+             ...currentUser,
+             ...data,
+             // Ensure 'commission' is handled correctly based on role
+             commission: data.role === 'cambista' ? (data.commission ?? currentUser.commission) : undefined,
+        };
+
+        mockUsers[userIndex] = updatedUser;
+
+        const { password, ...userWithoutPassword } = updatedUser;
         return userWithoutPassword;
     }
     return null;
