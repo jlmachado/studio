@@ -61,13 +61,8 @@ export default function DashboardLayout({
     },
     {
         href: '/dashboard/history',
-        label: 'Histórico',
+        label: 'Financeiro',
         icon: ArrowRightLeft,
-    },
-    {
-      href: '/dashboard/new-bet',
-      label: 'Nova Aposta',
-      icon: PlusCircle,
     },
     {
       href: '/dashboard/my-bets',

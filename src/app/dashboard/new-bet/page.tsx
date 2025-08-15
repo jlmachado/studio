@@ -514,7 +514,7 @@ function NewBetForm() {
                             Sua aposta foi configurada. O que você gostaria de fazer agora?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="flex-col gap-2">
+                    <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:gap-2">
                         <Button
                             variant="outline"
                             onClick={() => setShowConfirmDialog(false)}

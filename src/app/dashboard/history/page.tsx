@@ -24,11 +24,23 @@ const getTransactionMetadata = (transaction: Transaction) => {
                 color: 'text-red-500',
                 label: 'Saque'
             };
-        case 'discharge_payment':
+        case 'bet_placed':
              return {
                 icon: DollarSign,
                 color: 'text-orange-500',
-                label: 'Pagamento de Prêmio'
+                label: 'Aposta Realizada'
+            };
+        case 'prize_won':
+             return {
+                icon: DollarSign,
+                color: 'text-green-500',
+                label: 'Prêmio Recebido'
+            };
+        case 'bet_cancelled_refund':
+             return {
+                icon: DollarSign,
+                color: 'text-blue-500',
+                label: 'Estorno de Aposta'
             };
         default:
              return {
@@ -60,10 +72,8 @@ export default function HistoryPage() {
     }
   }, []);
   
-  const pageTitle = user?.role === 'discharge' ? "Histórico de Pagamentos de Prêmios" : "Histórico de Transações";
-  const pageDescription = user?.role === 'discharge' 
-    ? "Visualize todos os pagamentos de prêmios de apostas descarregadas que você precisa pagar à banca."
-    : "Veja aqui todos os seus depósitos e saques.";
+  const pageTitle = "Financeiro";
+  const pageDescription = "Visualize todas as suas transações, como depósitos, saques, apostas e prêmios.";
 
 
   return (
@@ -75,7 +85,7 @@ export default function HistoryPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <span>{pageTitle}</span>
+            <span>Histórico de Transações</span>
           </CardTitle>
           <CardDescription>
             {pageDescription}

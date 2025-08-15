@@ -70,7 +70,7 @@ export type Bet = {
 export type Transaction = {
     id: string;
     userId: string;
-    type: 'deposit' | 'withdrawal' | 'bet_placed' | 'prize_won' | 'discharge_payment' | 'bet_cancelled_refund';
+    type: 'deposit' | 'withdrawal' | 'bet_placed' | 'prize_won' | 'bet_cancelled_refund';
     description: string;
     amount: number;
     createdAt: Date | Timestamp;
