@@ -155,6 +155,7 @@ export default function AdminPage() {
                 icon={Award}
                 description="Total de prêmios pagos"
                 isLoading={isLoading.stats}
+                href="/admin/prizes"
             />
              <StatCard 
                 title="Total Apostado"
@@ -309,5 +310,7 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
 
     

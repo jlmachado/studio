@@ -31,7 +31,8 @@ import {
   ArrowLeft,
   UserPlus,
   Settings,
-  UserCheck
+  UserCheck,
+  Award
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -77,6 +78,11 @@ export default function AdminLayout({
       href: '/admin/bets',
       label: 'Apostas',
       icon: History,
+    },
+     {
+      href: '/admin/prizes',
+      label: 'Prêmios',
+      icon: Award,
     },
      {
       href: '/admin/results',
@@ -168,3 +174,5 @@ export default function AdminLayout({
     </SidebarProvider>
   );
 }
+
+    

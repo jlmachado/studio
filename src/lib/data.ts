@@ -5,13 +5,6 @@ import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateD
 import { getUsers, updateUserBalance } from './auth';
 import { generateId } from './utils';
 
-// --- Collections ---
-const SETTINGS_COLLECTION = 'settings';
-const LOTTERIES_COLLECTION = 'lotteries';
-const RESULTS_COLLECTION = 'results';
-const BETS_COLLECTION = 'bets';
-const TRANSACTIONS_COLLECTION = 'transactions';
-
 const defaultBetTypes: BetType[] = [
     { value: 'milhar', label: 'Milhar', multiplier: 5000 },
     { value: 'milhar_e_centena', label: 'Milhar e Centena', multiplier: 3000 },
@@ -25,6 +18,14 @@ const defaultBetTypes: BetType[] = [
     { value: 'duque_de_dezena', label: 'Duque de Dezena', multiplier: 200 },
     { value: 'terno_de_dezena', label: 'Terno de Dezena', multiplier: 2000 },
 ];
+
+// --- Collections ---
+const SETTINGS_COLLECTION = 'settings';
+const LOTTERIES_COLLECTION = 'lotteries';
+const RESULTS_COLLECTION = 'results';
+const BETS_COLLECTION = 'bets';
+const TRANSACTIONS_COLLECTION = 'transactions';
+
 
 // --- Site Config (Cached) ---
 const SITE_CONFIG_DOC_ID = 'site_config';
@@ -354,6 +355,19 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
     return { bets, totalAmount };
 }
 
+export async function getWonBets(): Promise<Bet[]> {
+    const q = query(betsCollection, where("status", "==", "won"), orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate() 
+        } as Bet;
+    });
+}
+
 /**
  * Gets stats about paid prizes from Firestore.
  * @returns An object with the total amount of prizes paid.
@@ -441,3 +455,5 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
+    
