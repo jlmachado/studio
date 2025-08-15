@@ -15,7 +15,7 @@ const readFileAsDataURL = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (error) => reject(error);
+    reader.onerror = () => reject(reader.error); // Reject with the actual error
     reader.readAsDataURL(file);
   });
 };
@@ -72,11 +72,11 @@ export default function SettingsPage() {
         description: 'A nova imagem foi adicionada ao carrossel da página inicial.',
       });
 
-    } catch (error) {
-        console.error("Error converting file to base64", error);
+    } catch (error: any) {
+        console.error("Error converting file to base64:", error);
         toast({
-            title: 'Erro de Leitura',
-            description: `Não foi possível ler o arquivo da imagem. Por favor, tente novamente.`,
+            title: 'Erro de Leitura de Arquivo',
+            description: `Não foi possível ler o arquivo: ${error.message || 'Erro desconhecido.'}`,
             variant: 'destructive',
         });
     } finally {
