@@ -64,13 +64,12 @@ export default function SettingsPage() {
         description: 'A nova imagem foi adicionada ao carrossel da página inicial.',
       });
     };
-    reader.onerror = () => {
-        const error = reader.error;
-        console.error("Error converting file to base64", error);
+    reader.onerror = (error) => {
+        console.error("Error converting file to base64", reader.error);
         setIsSaving(false);
         toast({
             title: 'Erro de Leitura',
-            description: `Não foi possível ler o arquivo da imagem: ${error?.message || 'Erro desconhecido.'}`,
+            description: `Não foi possível ler o arquivo da imagem. Erro: ${reader.error?.message || 'Desconhecido'}`,
             variant: 'destructive',
         });
     }
