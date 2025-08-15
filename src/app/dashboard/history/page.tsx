@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from "react";
@@ -48,8 +49,8 @@ function FinancialReport() {
             setReport(data);
         } catch (err: any) {
              console.error("Error generating report: ", err);
-            if (err.code === 'failed-precondition') {
-                 setError("A consulta requer um índice do Firestore. Por favor, crie o índice composto (userId, createdAt) na sua coleção 'bets' para continuar.");
+            if (err.code === 'failed-precondition' || err.message.includes("query requires an index")) {
+                 setError("A consulta requer um índice do Firestore. Por favor, verifique se o índice composto (userId, createdAt) na coleção 'bets' foi criado. Isso pode ser necessário devido a regras de segurança ou pode ser criado automaticamente pelo link de erro no console do navegador.");
             } else {
                 setError(err.message);
             }
