@@ -27,8 +27,21 @@ export default function HomePage() {
     useEffect(() => {
         const date = new Date();
         setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(date));
-        getResults().then(setResults);
-        getHomepageImages().then(setCarouselImages);
+        
+        async function fetchData() {
+            try {
+                const [fetchedResults, fetchedImages] = await Promise.all([
+                    getResults(),
+                    getHomepageImages()
+                ]);
+                setResults(fetchedResults);
+                setCarouselImages(fetchedImages);
+            } catch (error) {
+                console.error("Error fetching homepage data:", error);
+            }
+        }
+        
+        fetchData();
     }, []);
 
   return (

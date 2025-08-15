@@ -12,16 +12,20 @@ export function Logo({ className }: { className?: string }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    getLogo().then(url => {
-      if (url) {
-        setLogoUrl(url);
+    async function fetchLogo() {
+      try {
+        const url = await getLogo();
+        if (url) {
+          setLogoUrl(url);
+        }
+      } catch (err) {
+        console.error("Failed to load logo:", err);
+        // It's okay if it fails, we'll fall back to text.
+      } finally {
+        setIsLoading(false);
       }
-    }).catch(err => {
-      console.error("Failed to load logo:", err);
-      // It's okay if it fails, we'll fall back to text.
-    }).finally(() => {
-      setIsLoading(false);
-    });
+    }
+    fetchLogo();
   }, []);
 
   if (isLoading) {
