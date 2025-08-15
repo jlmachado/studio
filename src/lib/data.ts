@@ -482,7 +482,7 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
  */
 export async function getFinancialReport(userId: string, startDate: Date, endDate: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
     const user = await getUsers([userId]).then(users => users[0]);
-    if (!user || user.role !== 'cambista' || !user.commission === undefined) {
+    if (!user || user.role !== 'cambista' || user.commission === undefined) {
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
@@ -497,6 +497,7 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
         where("createdAt", ">=", Timestamp.fromDate(startDate)),
         where("createdAt", "<=", Timestamp.fromDate(endDate))
     );
+
     const querySnapshot = await getDocs(betsQuery);
 
     let totalBets = 0;
@@ -509,10 +510,10 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
         const bet = doc.data() as Bet;
         if (bet.status !== 'cancelled') {
             totalBets += bet.amount;
-        }
-        if (bet.status === 'won') {
-            const multiplier = betTypeMap.get(bet.betType) || 0;
-            totalPrizes += bet.amount * multiplier;
+            if (bet.status === 'won') {
+                const multiplier = betTypeMap.get(bet.betType) || 0;
+                totalPrizes += bet.amount * multiplier;
+            }
         }
     });
 
