@@ -1,7 +1,7 @@
 
 import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId,getCountFromServer } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer } from 'firebase/firestore';
 
 // Configuration for site settings stored in Firestore
 const SETTINGS_COLLECTION = 'settings';
@@ -260,7 +260,7 @@ export async function cancelBet(betId: string): Promise<Bet | null> {
 }
 
 
-export async function getBetsByUserId(userId: string, lastVisibleBet?: Bet): Promise<{ bets: Bet[], lastVisible: any }> {
+export async function getBetsByUserId(userId: string, lastVisibleBet?: any): Promise<{ bets: Bet[], lastVisible: any }> {
     const BATCH_SIZE = 10;
     
     let q = query(
@@ -271,8 +271,7 @@ export async function getBetsByUserId(userId: string, lastVisibleBet?: Bet): Pro
     );
 
     if (lastVisibleBet) {
-         const lastVisibleDoc = await getDoc(doc(betsCollection, lastVisibleBet.id));
-         q = query(q, startAfter(lastVisibleDoc));
+         q = query(q, startAfter(lastVisibleBet));
     }
 
     const querySnapshot = await getDocs(q);
@@ -337,32 +336,5 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
-const usersCollection = collection(db, 'users');
-
-export async function getUserStats(): Promise<{ totalClients: number, totalCambistas: number, totalUserBalance: number }> {
-    const clientsQuery = query(usersCollection, where('role', '==', 'user'));
-    const cambistasQuery = query(usersCollection, where('role', '==', 'cambista'));
-    
-    const clientSnapshot = await getCountFromServer(clientsQuery);
-    const cambistaSnapshot = await getCountFromServer(cambistasQuery);
-    
-    const totalClients = clientSnapshot.data().count;
-    const totalCambistas = cambistaSnapshot.data().count;
-
-    // Calculating total balance still requires fetching the documents.
-    // This is less efficient but necessary if the balance is needed.
-    // For now, we only need the counts, which is much faster.
-    // If balance is needed later, this part can be uncommented.
-    let totalUserBalance = 0;
-    if (totalClients > 0) {
-        const usersSnapshot = await getDocs(clientsQuery);
-        totalUserBalance = usersSnapshot.docs.reduce((acc, doc) => acc + (doc.data().balance || 0), 0);
-    }
-    
-    return { totalClients, totalCambistas, totalUserBalance };
-}
-
-    
 
     

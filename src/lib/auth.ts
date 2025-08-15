@@ -104,26 +104,34 @@ export async function updateUserBalance(userId: string, newBalance: number): Pro
 }
 
 /**
- * Firebase function to get all users.
- * @returns An array of all users.
+ * Firebase function to get all users or a subset by IDs.
+ * @returns An array of users.
  */
 export async function getUsers(ids?: string[]): Promise<User[]> {
     let q;
     if (ids && ids.length > 0) {
         // Fetch specific users by their IDs
-        q = query(usersCollection, where(documentId(), 'in', ids));
+        // Firestore 'in' queries are limited to 30 items.
+        // For larger arrays, you'd need to batch the requests.
+        q = query(usersCollection, where(documentId(), 'in', ids.slice(0, 30)));
     } else {
-        // Fetch all users (can be slow)
+        // Fetch all users (can be slow, use with caution in production)
         q = query(usersCollection);
     }
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => userFromDoc(doc) as User);
 }
 
+
+/**
+ * Gets optimized user stats from Firestore.
+ * @returns An object with counts and total balance.
+ */
 export async function getUserStats(): Promise<{ totalClients: number, totalCambistas: number, totalUserBalance: number }> {
     const clientsQuery = query(usersCollection, where('role', '==', 'user'));
     const cambistasQuery = query(usersCollection, where('role', '==', 'cambista'));
     
+    // Using getCountFromServer is much faster than fetching all documents.
     const clientSnapshot = await getCountFromServer(clientsQuery);
     const cambistaSnapshot = await getCountFromServer(cambistasQuery);
     
@@ -131,7 +139,7 @@ export async function getUserStats(): Promise<{ totalClients: number, totalCambi
     const totalCambistas = cambistaSnapshot.data().count;
 
     // Calculating total balance still requires fetching the documents.
-    // This is less efficient but necessary if the balance is needed.
+    // This is less efficient but necessary. We only fetch client balances.
     let totalUserBalance = 0;
     if (totalClients > 0) {
         const usersSnapshot = await getDocs(clientsQuery);

@@ -66,7 +66,7 @@ export default function MyBetsPage() {
     }
     
     const generateBetText = (bet: Bet) => {
-        const createdAt = bet.createdAt as Date;
+        const createdAt = bet.createdAt instanceof Date ? bet.createdAt : bet.createdAt.toDate();
         return `
 *BET-LOTERIA - Comprovante de Aposta*
 ---------------------------------
@@ -147,7 +147,7 @@ Boa Sorte!
               <TableBody>
                 {bets.map((bet) => {
                     const isCancelled = bet.status === 'cancelled';
-                    const createdAt = bet.createdAt as Date;
+                    const createdAt = bet.createdAt instanceof Date ? bet.createdAt : bet.createdAt.toDate();
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground")}>
                             <TableCell className="font-mono text-xs">
