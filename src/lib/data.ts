@@ -246,7 +246,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
         throw new Error("Usuário não autenticado ou inválido. Aposta não pode ser registrada.");
     }
 
-    const pouleId = `POULE-${Date.now()}-${generateId(6)}`;
+    const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
     
     const currentDischargeThreshold = await getDischargeThreshold();
@@ -421,19 +421,19 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
     const cambistaIds = cambistas.map(c => c.id);
     const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
 
-    const betsQuery = query(betsCollection, where('userId', 'in', cambistaIds));
-    const betsSnapshot = await getDocs(betsQuery);
-
+    const allBetsSnapshot = await getDocs(query(betsCollection));
+    const allBets = allBetsSnapshot.docs.map(d => d.data() as Bet);
+    
     let totalCommissionPaid = 0;
-    betsSnapshot.forEach(doc => {
-        const bet = doc.data() as Bet;
-        if (bet.status !== 'cancelled') {
+
+    for (const bet of allBets) {
+        if (cambistaMap.has(bet.userId) && bet.status !== 'cancelled') {
             const commissionRate = cambistaMap.get(bet.userId);
             if (commissionRate) {
                 totalCommissionPaid += bet.amount * (commissionRate / 100);
             }
         }
-    });
+    }
 
     return { totalCommissionPaid };
 }
