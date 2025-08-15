@@ -293,19 +293,8 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
     await updateDoc(userRef, { balance: newBalance });
 }
 
-export async function getBetsByUserId(userId: string, lastVisibleBet?: any): Promise<{ bets: Bet[], lastVisible: any }> {
-    const BATCH_SIZE = 10;
-    
-    let q = query(
-        betsCollection, 
-        where("userId", "==", userId), 
-        orderBy("createdAt", "desc"),
-        limit(BATCH_SIZE)
-    );
-
-    if (lastVisibleBet) {
-         q = query(q, startAfter(lastVisibleBet));
-    }
+export async function getBetsByUserId(userId: string): Promise<Bet[]> {
+    const q = query(betsCollection, where("userId", "==", userId));
 
     const querySnapshot = await getDocs(q);
     const bets = querySnapshot.docs.map(doc => {
@@ -317,9 +306,8 @@ export async function getBetsByUserId(userId: string, lastVisibleBet?: any): Pro
         } as Bet;
     });
 
-    const lastVisible = querySnapshot.docs[querySnapshot.docs.length - 1];
-
-    return { bets, lastVisible };
+    // Sort in code to avoid composite index
+    return bets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 export async function getAllBets(count: number = 5): Promise<Bet[]> {
@@ -457,5 +445,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
-    

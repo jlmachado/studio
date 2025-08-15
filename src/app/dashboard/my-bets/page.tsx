@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2 } from "lucide-react";
@@ -17,41 +17,33 @@ export default function MyBetsPage() {
   const [user, setUser] = useState<User | null>(null);
   const [bets, setBets] = useState<Bet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [lastVisibleBet, setLastVisibleBet] = useState<any>(null);
-  const [hasMore, setHasMore] = useState(true);
   const { toast } = useToast();
-
-  const loadBets = useCallback(async (currentUser: User, lastBet?: any) => {
-    if (!hasMore && lastBet) return;
-    if (lastBet) setIsLoadingMore(true); else setIsLoading(true);
-    
-    try {
-        const { bets: newBets, lastVisible } = await getBetsByUserId(currentUser.id, lastBet);
-        setBets(prev => lastBet ? [...prev, ...newBets] : newBets);
-        setLastVisibleBet(lastVisible);
-        if (!lastVisible || newBets.length === 0) {
-            setHasMore(false);
-        }
-    } catch (error) {
-        console.error("Failed to load bets:", error);
-        toast({ title: "Erro ao Carregar Apostas", description: "Não foi possível buscar seu histórico.", variant: "destructive" });
-    } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
-    }
-  }, [hasMore, toast]);
 
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
       setUser(parsedUser);
-      loadBets(parsedUser);
+      
+      const fetchBets = async () => {
+          setIsLoading(true);
+          try {
+              const userBets = await getBetsByUserId(parsedUser.id);
+              setBets(userBets);
+          } catch (error) {
+               console.error("Failed to load bets:", error);
+               toast({ title: "Erro ao Carregar Apostas", description: "Não foi possível buscar seu histórico.", variant: "destructive" });
+          } finally {
+              setIsLoading(false);
+          }
+      };
+      
+      fetchBets();
+
     } else {
         setIsLoading(false);
     }
-  }, [loadBets]);
+  }, [toast]);
   
     const getStatusBadge = (status: Bet['status']) => {
       switch (status) {
@@ -100,13 +92,6 @@ Boa Sorte!
         window.open(whatsappUrl, '_blank');
     }
     
-    const handleLoadMore = () => {
-        if (user && hasMore && !isLoadingMore) {
-            loadBets(user, lastVisibleBet);
-        }
-    }
-
-
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-bold font-headline text-primary">
@@ -214,13 +199,6 @@ Boa Sorte!
                 })}
               </TableBody>
             </Table>
-            {hasMore && (
-                <div className="mt-6 flex justify-center">
-                    <Button onClick={handleLoadMore} disabled={isLoadingMore}>
-                        {isLoadingMore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Carregar Mais'}
-                    </Button>
-                </div>
-            )}
             </>
           ) : (
             <p className="mt-4 text-center text-muted-foreground">
