@@ -4,16 +4,17 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2 } from "lucide-react";
 import { getUsers } from "@/lib/auth";
 import { getAllBets, getDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DischargeModal } from "./components/DischargeModal";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
-const StatCard = ({ title, value, icon: Icon, description, href }: { title: string, value: string, icon: React.ElementType, description?: string, href?: string }) => {
+const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { title: string, value?: string, icon: React.ElementType, description?: string, href?: string, isLoading?: boolean }) => {
     const content = (
          <Card className="h-full transition-all hover:bg-card/90 hover:shadow-md">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -21,7 +22,11 @@ const StatCard = ({ title, value, icon: Icon, description, href }: { title: stri
                 <Icon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">{value}</div>
+                {isLoading ? (
+                    <Skeleton className="h-8 w-3/4" />
+                ) : (
+                    <div className="text-2xl font-bold">{value}</div>
+                )}
                 {description && <p className="text-xs text-muted-foreground">{description}</p>}
             </CardContent>
         </Card>
@@ -36,6 +41,7 @@ const StatCard = ({ title, value, icon: Icon, description, href }: { title: stri
 
 
 export default function AdminPage() {
+    const [isLoading, setIsLoading] = useState(true);
     const [allBets, setAllBets] = useState<Bet[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [dischargeThreshold, setDischargeThreshold] = useState(0);
@@ -43,16 +49,24 @@ export default function AdminPage() {
     const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
     
     const refreshData = async () => {
-         const bets = await getAllBets();
-         const users = await getUsers();
-         const threshold = await getDischargeThreshold();
-         const discharged = await getDischargedBets();
+        setIsLoading(true);
+         try {
+            const bets = await getAllBets();
+            const users = await getUsers();
+            const threshold = await getDischargeThreshold();
+            const discharged = await getDischargedBets();
 
-         setAllBets(bets);
-         setAllUsers(users.filter(u => u.role !== 'discharge'));
-         setDischargeThreshold(threshold);
-         setDischargedBets(discharged);
-         setUserMap(new Map(users.map(u => [u.id, u])));
+            setAllBets(bets);
+            setAllUsers(users.filter(u => u.role !== 'discharge'));
+            setDischargeThreshold(threshold);
+            setDischargedBets(discharged);
+            setUserMap(new Map(users.map(u => [u.id, u])));
+         } catch (error) {
+            console.error("Failed to refresh admin data:", error);
+            // Optionally, show a toast to the user
+         } finally {
+            setIsLoading(false);
+         }
     }
 
     useEffect(() => {
@@ -87,12 +101,14 @@ export default function AdminPage() {
                 value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Landmark}
                 description="Caixa atual do sistema"
+                isLoading={isLoading}
             />
              <StatCard 
                 title="Saldo Total de Usuários"
                 value={totalUserBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Wallet}
                  description="Soma do saldo em todas as contas"
+                 isLoading={isLoading}
             />
              <StatCard 
                 title="Total em Descarga"
@@ -100,6 +116,7 @@ export default function AdminPage() {
                 icon={SendToBack}
                 description="Soma das apostas descarregadas"
                 href="/descarga"
+                isLoading={isLoading}
             />
             <StatCard 
                 title="Usuários Ativos"
@@ -107,6 +124,7 @@ export default function AdminPage() {
                 icon={Users}
                  description="Total de contas registradas"
                  href="/admin/users"
+                 isLoading={isLoading}
             />
              <StatCard 
                 title="Total de Cambistas"
@@ -114,6 +132,7 @@ export default function AdminPage() {
                 icon={Shield}
                 description="Total de administradores"
                 href="/admin/users"
+                isLoading={isLoading}
             />
        </div>
 
@@ -168,7 +187,11 @@ export default function AdminPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-           {allBets.length > 0 ? (
+           {isLoading ? (
+             <div className="flex justify-center items-center py-8">
+                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             </div>
+           ) : allBets.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
