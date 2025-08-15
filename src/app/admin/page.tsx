@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2 } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck } from "lucide-react";
 import { getUsers } from "@/lib/auth";
 import { getAllBets, getDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
@@ -91,8 +91,8 @@ export default function AdminPage() {
         refreshData();
     }, []);
 
-    const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
-    const totalUsers = allUsers.length;
+    const totalUserBalance = allUsers.filter(u => u.role === 'user').reduce((acc, user) => acc + user.balance, 0);
+    const totalClients = allUsers.filter(u => u.role === 'user').length;
     const totalCambistas = allUsers.filter(u => u.role === 'cambista').length; 
     const totalDischargedAmount = dischargedBets.reduce((acc, bet) => acc + bet.amount, 0);
 
@@ -122,7 +122,7 @@ export default function AdminPage() {
                 isLoading={isLoading.stats}
             />
              <StatCard 
-                title="Saldo Total de Usuários"
+                title="Saldo Total de Clientes"
                 value={totalUserBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Wallet}
                  description="Soma do saldo em todas as contas"
@@ -136,19 +136,19 @@ export default function AdminPage() {
                 href="/descarga"
                 isLoading={isLoading.stats}
             />
-            <StatCard 
-                title="Usuários Ativos"
-                value={String(totalUsers)}
+             <StatCard 
+                title="Total de Clientes"
+                value={String(totalClients)}
                 icon={Users}
-                 description="Total de contas registradas"
+                 description="Total de jogadores registrados"
                  href="/admin/users"
                  isLoading={isLoading.stats}
             />
              <StatCard 
                 title="Total de Cambistas"
                 value={String(totalCambistas)}
-                icon={Shield}
-                description="Total de administradores"
+                icon={UserCheck}
+                description="Total de operadores do sistema"
                 href="/admin/users"
                 isLoading={isLoading.stats}
             />

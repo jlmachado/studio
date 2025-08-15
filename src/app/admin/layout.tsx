@@ -30,7 +30,8 @@ import {
   FileOutput,
   ArrowLeft,
   UserPlus,
-  Settings
+  Settings,
+  UserCheck
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';

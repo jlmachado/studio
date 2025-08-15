@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User } from '@/lib/types';
 import { getUsers } from '@/lib/auth';
-import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus } from 'lucide-react';
+import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -29,7 +29,7 @@ export default function UsersPage() {
       case 'admin':
         return <Badge variant="destructive" className="flex items-center gap-1 w-fit"><Shield className="h-3 w-3" /> <span>Admin</span></Badge>;
       case 'cambista':
-        return <Badge className="flex items-center gap-1 w-fit bg-blue-600 text-white"><UserPlus className="h-3 w-3" /> <span>Cambista</span></Badge>;
+        return <Badge className="flex items-center gap-1 w-fit bg-blue-600 text-white"><UserCheck className="h-3 w-3" /> <span>Cambista</span></Badge>;
       case 'discharge':
         return <Badge variant="secondary" className="flex items-center gap-1 w-fit bg-orange-500 text-white"><span>Descarga</span></Badge>;
       case 'user':
