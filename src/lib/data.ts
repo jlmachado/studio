@@ -1,7 +1,7 @@
 
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp } from 'firebase/firestore';
 import { getUsers, updateUserBalance } from './auth';
 import { generateId } from './utils';
 
@@ -250,20 +250,24 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     const createdAt = new Date();
     
     const currentDischargeThreshold = await getDischargeThreshold();
+    const batch = writeBatch(db);
 
     for (const bet of betsToSave) {
         const betTypeInfo = (await getAvailableBetTypes()).find(bt => bt.label === bet.betType);
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
+        const newBetDocRef = doc(betsCollection);
         const newBet: Omit<Bet, 'id'> = {
             ...bet,
             pouleId: pouleId,
             createdAt: createdAt,
             status: status
         };
-        await addDoc(betsCollection, newBet);
+        batch.set(newBetDocRef, newBet);
     }
+    
+    await batch.commit();
 
     return { pouleId };
 }
@@ -449,24 +453,74 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
         return { totalCommissionPaid: 0 };
     }
 
-    const cambistaIds = cambistas.map(c => c.id);
     const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
-
-    const allBetsSnapshot = await getDocs(query(betsCollection));
-    const allBets = allBetsSnapshot.docs.map(d => d.data() as Bet);
     
+    const betsQuery = query(betsCollection, where('status', '!=', 'cancelled'));
+    const allBetsSnapshot = await getDocs(betsQuery);
+
     let totalCommissionPaid = 0;
 
-    for (const bet of allBets) {
-        if (cambistaMap.has(bet.userId) && bet.status !== 'cancelled') {
+    allBetsSnapshot.forEach(doc => {
+        const bet = doc.data() as Bet;
+         if (cambistaMap.has(bet.userId)) {
             const commissionRate = cambistaMap.get(bet.userId);
             if (commissionRate) {
                 totalCommissionPaid += bet.amount * (commissionRate / 100);
             }
         }
-    }
+    });
 
     return { totalCommissionPaid };
+}
+
+/**
+ * Gets a financial report for a specific user (cambista) within a date range.
+ * @returns An object with total bets, prizes, commission, and balance.
+ */
+export async function getFinancialReport(userId: string, startDate: Date, endDate: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
+    const user = await getUsers([userId]).then(users => users[0]);
+    if (!user || user.role !== 'cambista' || !user.commission) {
+        throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
+    }
+    
+    // Adjust end date to include the whole day
+    endDate.setHours(23, 59, 59, 999);
+
+    const betsQuery = query(
+        betsCollection,
+        where("userId", "==", userId),
+        where("createdAt", ">=", Timestamp.fromDate(startDate)),
+        where("createdAt", "<=", Timestamp.fromDate(endDate))
+    );
+
+    const querySnapshot = await getDocs(betsQuery);
+
+    let totalBets = 0;
+    let totalPrizes = 0;
+    
+    const allBetTypes = await getAvailableBetTypes();
+    const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
+
+    querySnapshot.forEach(doc => {
+        const bet = doc.data() as Bet;
+        if (bet.status !== 'cancelled') {
+            totalBets += bet.amount;
+        }
+        if (bet.status === 'won') {
+            const multiplier = betTypeMap.get(bet.betType) || 0;
+            totalPrizes += bet.amount * multiplier;
+        }
+    });
+
+    const totalCommission = totalBets * (user.commission / 100);
+    const balance = totalBets - totalPrizes - totalCommission;
+
+    return {
+        totalBets,
+        totalPrizes,
+        totalCommission,
+        balance
+    };
 }
 
 

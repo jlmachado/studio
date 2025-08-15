@@ -4,15 +4,108 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award, LineChart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Transaction, Bet } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getTransactionsByUserId, getBetsByPouleId } from "@/lib/data";
+import { getTransactionsByUserId, getBetsByPouleId, getFinancialReport } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
 
+
+function FinancialReport() {
+    const [user, setUser] = useState<User | null>(null);
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [report, setReport] = useState<{
+        totalBets: number;
+        totalPrizes: number;
+        totalCommission: number;
+        balance: number;
+    } | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const storedUser = sessionStorage.getItem('user');
+        if (storedUser) {
+            setUser(JSON.parse(storedUser));
+        }
+    }, []);
+
+    const handleGenerateReport = async () => {
+        if (!user || !startDate || !endDate) {
+            setError("Por favor, selecione a data inicial e final.");
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+        setReport(null);
+        try {
+            const data = await getFinancialReport(user.id, new Date(startDate), new Date(endDate));
+            setReport(data);
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    return (
+        <Card>
+             <CardHeader>
+                <CardTitle>Relatório Financeiro por Período</CardTitle>
+                <CardDescription>Selecione um período para ver o balanço das suas apostas.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-end">
+                    <div className="space-y-2">
+                        <Label htmlFor="startDate">Data Inicial</Label>
+                        <Input id="startDate" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="endDate">Data Final</Label>
+                        <Input id="endDate" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
+                    </div>
+                    <Button onClick={handleGenerateReport} disabled={isLoading}>
+                         {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+                        Gerar Relatório
+                    </Button>
+                </div>
+                 {error && <Alert variant="destructive"><XCircle className="h-4 w-4"/> <AlertTitle>Erro</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
+                 {report && (
+                    <Card className="bg-muted/50">
+                        <CardHeader>
+                            <CardTitle className="text-lg flex items-center gap-2"><LineChart/> Balanço do Período</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Total Apostado</p>
+                                <p className="text-xl font-bold">{report.totalBets.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Total em Prêmios</p>
+                                <p className="text-xl font-bold text-destructive">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Sua Comissão</p>
+                                <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Balanço (Lucro da Banca)</p>
+                                <p className={cn("text-xl font-bold", report.balance >= 0 ? "text-primary" : "text-destructive")}>
+                                    {report.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 )}
+            </CardContent>
+        </Card>
+    );
+}
 
 function PouleChecker() {
     const [pouleId, setPouleId] = useState('');
@@ -143,7 +236,10 @@ export default function HistoryPage() {
         </div>
 
         {user?.role === 'cambista' && (
-            <PouleChecker />
+            <>
+                <PouleChecker />
+                <FinancialReport />
+            </>
         )}
 
     </div>
