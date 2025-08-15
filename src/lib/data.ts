@@ -501,11 +501,13 @@ export async function getFinancialReport(userId: string, startDateString: string
 
     const allUserBets = await getBetsByUserId(userId);
     
-    const start = new Date(startDateString);
-    start.setUTCHours(0, 0, 0, 0);
+    const [startYear, startMonth, startDay] = startDateString.split('-').map(Number);
+    const start = new Date(startYear, startMonth - 1, startDay);
+    start.setHours(0, 0, 0, 0);
 
-    const end = new Date(endDateString);
-    end.setUTCHours(23, 59, 59, 999);
+    const [endYear, endMonth, endDay] = endDateString.split('-').map(Number);
+    const end = new Date(endYear, endMonth - 1, endDay);
+    end.setHours(23, 59, 59, 999);
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
@@ -550,3 +552,4 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
