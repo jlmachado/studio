@@ -11,6 +11,15 @@ import { Settings, Image as ImageIcon, PlusCircle, Trash2, Loader2 } from 'lucid
 import { getHomepageImages, addHomepageImage, removeHomepageImage } from '@/lib/data';
 import Image from 'next/image';
 
+const readFileAsDataURL = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+    reader.readAsDataURL(file);
+  });
+};
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const [images, setImages] = useState<string[]>([]);
@@ -43,37 +52,36 @@ export default function SettingsPage() {
       });
       return;
     }
-    setIsSaving(true);
     
-    // Convert file to Data URL
-    const reader = new FileReader();
-    reader.readAsDataURL(newImageFile);
-    reader.onload = async () => {
-      const base64Url = reader.result as string;
+    setIsSaving(true);
+
+    try {
+      const base64Url = await readFileAsDataURL(newImageFile);
+      
       await addHomepageImage(base64Url);
       const updatedImages = await getHomepageImages();
       setImages(updatedImages);
       setNewImageFile(null);
+
       // Reset file input
       const fileInput = document.getElementById('new-image-file') as HTMLInputElement;
-      if(fileInput) fileInput.value = "";
+      if (fileInput) fileInput.value = "";
 
-      setIsSaving(false);
       toast({
         title: 'Imagem Adicionada!',
         description: 'A nova imagem foi adicionada ao carrossel da página inicial.',
       });
-    };
-    reader.onerror = (error) => {
-        console.error("Error converting file to base64", reader.error);
-        setIsSaving(false);
+
+    } catch (error) {
+        console.error("Error converting file to base64", error);
         toast({
             title: 'Erro de Leitura',
-            description: `Não foi possível ler o arquivo da imagem. Erro: ${reader.error?.message || 'Desconhecido'}`,
+            description: `Não foi possível ler o arquivo da imagem. Por favor, tente novamente.`,
             variant: 'destructive',
         });
+    } finally {
+        setIsSaving(false);
     }
-
   };
 
   const handleRemoveImage = async (imageUrl: string) => {
