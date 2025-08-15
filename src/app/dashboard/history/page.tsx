@@ -50,7 +50,7 @@ function FinancialReport() {
         } catch (err: any) {
              console.error("Error generating report: ", err);
             if (err.code === 'failed-precondition' || err.message.includes("query requires an index")) {
-                 setError("A consulta requer um índice do Firestore. Por favor, verifique se o índice composto (userId, createdAt) na coleção 'bets' foi criado. Isso pode ser necessário devido a regras de segurança ou pode ser criado automaticamente pelo link de erro no console do navegador.");
+                 setError("A consulta para este relatório financeiro precisa de um índice no banco de dados que ainda não foi criado. Isto é esperado na primeira execução. O link para criar o índice está no console de logs do navegador. Copie e cole o link em uma nova aba para criar o índice. Após alguns minutos, a função será liberada.");
             } else {
                 setError(err.message);
             }

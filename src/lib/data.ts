@@ -489,8 +489,8 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     // Adjust end date to include the whole day
     endDate.setHours(23, 59, 59, 999);
     
-    // Fetch all bets for the user within the date range.
-    // This query requires a composite index on (userId, createdAt).
+    // This query requires a composite index on (userId, createdAt). 
+    // The Firebase error message will provide a direct link to create it.
     const betsQuery = query(
         betsCollection, 
         where("userId", "==", userId),
