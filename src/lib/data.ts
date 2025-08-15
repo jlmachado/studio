@@ -2,7 +2,7 @@
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch } from 'firebase/firestore';
-import { updateUserBalance } from './auth';
+import { getUsers, updateUserBalance } from './auth';
 import { generateId } from './utils';
 
 // --- Collections ---
@@ -392,6 +392,37 @@ export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBet
     const totalBetsCount = querySnapshot.size;
 
     return { totalBetsValue, totalBetsCount };
+}
+
+
+/**
+ * Gets stats about commissions paid to cambistas.
+ * @returns An object with the total commission amount.
+ */
+export async function getCommissionStats(): Promise<{ totalCommissionPaid: number }> {
+    const allUsers = await getUsers();
+    const cambistas = allUsers.filter(u => u.role === 'cambista' && u.commission && u.commission > 0);
+    
+    if (cambistas.length === 0) {
+        return { totalCommissionPaid: 0 };
+    }
+
+    const cambistaIds = cambistas.map(c => c.id);
+    const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
+
+    const betsQuery = query(betsCollection, where('userId', 'in', cambistaIds), where('status', '!=', 'cancelled'));
+    const betsSnapshot = await getDocs(betsQuery);
+
+    let totalCommissionPaid = 0;
+    betsSnapshot.forEach(doc => {
+        const bet = doc.data() as Bet;
+        const commissionRate = cambistaMap.get(bet.userId);
+        if (commissionRate) {
+            totalCommissionPaid += bet.amount * (commissionRate / 100);
+        }
+    });
+
+    return { totalCommissionPaid };
 }
 
 
