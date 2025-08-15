@@ -221,11 +221,14 @@ function NewBetForm() {
     const amountPerBet = betAmountPerLine / prizeRangeCount;
 
     const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
-    const currentBalance = user.balance ?? 0;
-
-    if (currentBalance < totalBetAmount) {
-        toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${(currentBalance).toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
-        return;
+    
+    // Ignore balance check for cambista
+    if (user.role !== 'cambista') {
+      const currentBalance = user.balance ?? 0;
+      if (currentBalance < totalBetAmount) {
+          toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${(currentBalance).toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
+          return;
+      }
     }
     
     try {
@@ -251,11 +254,14 @@ function NewBetForm() {
         
         const { pouleId } = await saveBet(betsToSave);
         
-        const newBalance = currentBalance - totalBetAmount;
-        const updatedUser = await updateUserBalance(user.id, newBalance);
-        if (updatedUser) {
-          sessionStorage.setItem('user', JSON.stringify(updatedUser));
-          setUser(updatedUser);
+        // Don't deduct balance for cambista
+        if(user.role !== 'cambista') {
+            const newBalance = (user.balance ?? 0) - totalBetAmount;
+            const updatedUser = await updateUserBalance(user.id, newBalance);
+            if (updatedUser) {
+              sessionStorage.setItem('user', JSON.stringify(updatedUser));
+              setUser(updatedUser);
+            }
         }
 
 
@@ -299,7 +305,7 @@ function NewBetForm() {
             {user && (
                  <Alert className="mb-6 bg-card/50">
                     <Wallet className="h-4 w-4" />
-                    <AlertTitle>Seu Saldo Atual</AlertTitle>
+                    <AlertTitle>{user.role === 'cambista' ? "Saldo Comissão" : "Seu Saldo Atual"}</AlertTitle>
                     <AlertDescription className="font-bold text-xl text-primary">
                         {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </AlertDescription>

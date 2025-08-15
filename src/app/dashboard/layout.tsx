@@ -145,7 +145,7 @@ export default function DashboardLayout({
                  <div className="flex items-center gap-2 rounded-md border p-2">
                     <Wallet className="h-5 w-5 text-primary" />
                       <div className="flex flex-col">
-                         <span className='text-sm text-muted-foreground'>{user.role === 'discharge' ? 'Saldo da Banca' : 'Saldo'}</span>
+                         <span className='text-sm text-muted-foreground'>{user.role === 'discharge' ? 'Saldo da Banca' : user.role === 'cambista' ? 'Saldo Comissão' : 'Saldo'}</span>
                          <span className="font-bold text-base text-primary leading-none">
                             {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                          </span>
