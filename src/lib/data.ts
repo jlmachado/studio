@@ -1,7 +1,7 @@
 
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch } from 'firebase/firestore';
 import { updateUserBalance } from './auth';
 import { generateId } from './utils';
 
@@ -11,6 +11,20 @@ const LOTTERIES_COLLECTION = 'lotteries';
 const RESULTS_COLLECTION = 'results';
 const BETS_COLLECTION = 'bets';
 const TRANSACTIONS_COLLECTION = 'transactions';
+
+const defaultBetTypes: BetType[] = [
+    { value: 'milhar', label: 'Milhar', multiplier: 5000 },
+    { value: 'milhar_e_centena', label: 'Milhar e Centena', multiplier: 3000 },
+    { value: 'centena', label: 'Centena', multiplier: 600 },
+    { value: 'dezena', label: 'Dezena', multiplier: 70 },
+    { value: 'grupo', label: 'Grupo', multiplier: 18 },
+    { value: 'terno_de_grupo', label: 'Terno de Grupo', multiplier: 2000 },
+    { value: 'duque_de_grupo', label: 'Duque de Grupo', multiplier: 150 },
+    { value: 'passe_seco', label: 'Passe Seco', multiplier: 70 },
+    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV)', multiplier: 35 },
+    { value: 'duque_de_dezena', label: 'Duque de Dezena', multiplier: 200 },
+    { value: 'terno_de_dezena', label: 'Terno de Dezena', multiplier: 2000 },
+];
 
 // --- Site Config (Cached) ---
 const SITE_CONFIG_DOC_ID = 'site_config';
@@ -79,10 +93,51 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
 // --- Lottery Functions ---
 const lotteriesCollection = collection(db, LOTTERIES_COLLECTION);
 
+
+const defaultLotteries: Omit<Lottery, 'id'>[] = [
+    {
+        name: "Loteria do Rio",
+        contests: [
+            { id: generateId(), name: "PTM", time: "11:20" },
+            { id: generateId(), name: "PT", time: "14:20" },
+            { id: generateId(), name: "PTV", time: "16:20" },
+            { id: generateId(), name: "PTN", time: "18:20" },
+            { id: generateId(), name: "COR", time: "21:20" },
+        ],
+        betTypes: defaultBetTypes,
+    },
+    {
+        name: "Loteria Nacional",
+        contests: [
+            { id: generateId(), name: "10h", time: "10:00" },
+            { id: generateId(), name: "12h", time: "12:00" },
+            { id: generateId(), name: "15h", time: "15:00" },
+            { id: generateId(), name: "17h", time: "17:00" },
+            { id: generateId(), name: "19h", time: "19:00" },
+            { id: generateId(), name: "22h", time: "22:00" },
+        ],
+        betTypes: defaultBetTypes,
+    },
+];
+
+async function seedDefaultLotteries() {
+    console.log('Seeding default lotteries...');
+    const batch = writeBatch(db);
+    defaultLotteries.forEach((lottery) => {
+        const newDocRef = doc(lotteriesCollection);
+        batch.set(newDocRef, lottery);
+    });
+    await batch.commit();
+    console.log('Default lotteries seeded successfully.');
+}
+
+
 export async function getLotteries(): Promise<Lottery[]> {
     const querySnapshot = await getDocs(lotteriesCollection);
     if (querySnapshot.empty) {
-        return [];
+        await seedDefaultLotteries();
+        const newQuerySnapshot = await getDocs(lotteriesCollection);
+        return newQuerySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Lottery));
     }
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Lottery));
 }
@@ -142,33 +197,19 @@ export function findGroup(number: string): Omit<AnimalGroup, 'numbers'> {
     const lastTwoDigits = number.slice(-2);
     if (lastTwoDigits === '00') {
         const group = animalGroups.find(g => g.group === 25);
-        if (!group) throw new Error(`Group not found for number ${number}`);
+        if (!group) throw new Error(`Group not found for number ${'number'}`);
         const { numbers, ...rest } = group;
         return rest;
     }
     const groupNumber = Math.ceil(parseInt(lastTwoDigits) / 4);
     const group = animalGroups.find(g => g.group === groupNumber);
     if (!group) {
-        throw new Error(`Group not found for number ${number}`);
+        throw new Error(`Group not found for number ${'number'}`);
     }
     const { numbers, ...rest } = group;
     return rest;
 }
 
-
-const defaultBetTypes: BetType[] = [
-    { value: 'milhar', label: 'Milhar', multiplier: 5000 },
-    { value: 'milhar_e_centena', label: 'Milhar e Centena', multiplier: 3000 },
-    { value: 'centena', label: 'Centena', multiplier: 600 },
-    { value: 'dezena', label: 'Dezena', multiplier: 70 },
-    { value: 'grupo', label: 'Grupo', multiplier: 18 },
-    { value: 'terno_de_grupo', label: 'Terno de Grupo', multiplier: 2000 },
-    { value: 'duque_de_grupo', label: 'Duque de Grupo', multiplier: 150 },
-    { value: 'passe_seco', label: 'Passe Seco', multiplier: 70 },
-    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV)', multiplier: 35 },
-    { value: 'duque_de_dezena', label: 'Duque de Dezena', multiplier: 200 },
-    { value: 'terno_de_dezena', label: 'Terno de Dezena', multiplier: 2000 },
-];
 
 export const getAvailableBetTypes = async (): Promise<BetType[]> => {
     // In a future version, this could read from a dedicated collection
