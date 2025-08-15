@@ -222,7 +222,7 @@ function NewBetForm() {
 
     const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
     
-    // Ignore balance check for cambista
+    // Ignore balance check for cambista, otherwise check balance
     if (user.role !== 'cambista') {
       const currentBalance = user.balance ?? 0;
       if (currentBalance < totalBetAmount) {
@@ -254,16 +254,19 @@ function NewBetForm() {
         
         const { pouleId } = await saveBet(betsToSave);
         
-        // Don't deduct balance for cambista
-        if(user.role !== 'cambista') {
-            const newBalance = (user.balance ?? 0) - totalBetAmount;
-            const updatedUser = await updateUserBalance(user.id, newBalance);
-            if (updatedUser) {
-              sessionStorage.setItem('user', JSON.stringify(updatedUser));
-              setUser(updatedUser);
-            }
+        let newBalance = user.balance ?? 0;
+        if(user.role === 'cambista') {
+            const commissionAmount = totalBetAmount * ((user.commission || 0) / 100);
+            newBalance += commissionAmount;
+        } else {
+            newBalance -= totalBetAmount;
         }
 
+        const updatedUser = await updateUserBalance(user.id, newBalance);
+        if (updatedUser) {
+            sessionStorage.setItem('user', JSON.stringify(updatedUser));
+            setUser(updatedUser);
+        }
 
         toast({
           title: "Aposta Realizada com Sucesso!",

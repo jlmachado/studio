@@ -94,12 +94,14 @@ export async function signup(name: string, email: string, password_input: string
  * @param newBalance The new balance.
  * @returns The updated user object or null if not found.
  */
-export async function updateUserBalance(userId: string, newBalance: number): Promise<Omit<User, 'password'> | null> {
+export async function updateUserBalance(userId: string, newBalance?: number): Promise<Omit<User, 'password'> | null> {
     const userRef = doc(db, "users", userId);
     const userSnap = await getDoc(userRef);
 
     if (userSnap.exists()) {
-        await updateDoc(userRef, { balance: newBalance });
+        if(newBalance !== undefined) {
+             await updateDoc(userRef, { balance: newBalance });
+        }
         const updatedUserSnap = await getDoc(userRef);
         return userFromDoc(updatedUserSnap);
     }

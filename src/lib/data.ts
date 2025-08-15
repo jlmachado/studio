@@ -268,7 +268,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     return { pouleId };
 }
 
-export async function cancelBet(betId: string, userId: string, betAmount: number): Promise<void> {
+export async function cancelBet(betId: string, userId: string, betAmount: number, userRole: User['role'], userCommission: number): Promise<void> {
     const betRef = doc(db, 'bets', betId);
     const userRef = doc(db, 'users', userId);
 
@@ -277,8 +277,8 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
         throw new Error("Aposta não encontrada para cancelamento.");
     }
     const betToCancel = betSnap.data() as Bet;
-    if (betToCancel.status === 'cancelled') {
-        throw new Error("Esta aposta já foi cancelada.");
+    if (betToCancel.status !== 'active' && betToCancel.status !== 'discharged') {
+        throw new Error("Apenas apostas ativas ou descarregadas podem ser canceladas.");
     }
 
     // Start a transaction to ensure atomicity
@@ -287,7 +287,14 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
         throw new Error("Usuário da aposta não encontrado.");
     }
     const user = userSnap.data() as User;
-    const newBalance = (user.balance || 0) + betAmount;
+    
+    let newBalance = user.balance || 0;
+    if (userRole === 'cambista') {
+        const commissionToDeduct = betAmount * (userCommission / 100);
+        newBalance -= commissionToDeduct;
+    } else {
+        newBalance += betAmount;
+    }
 
     await updateDoc(betRef, { status: 'cancelled' });
     await updateDoc(userRef, { balance: newBalance });

@@ -4,14 +4,16 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2 } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
-import { getBetsByUserId } from "@/lib/data";
+import { getBetsByUserId, cancelBet } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { updateUserBalance } from "@/lib/auth";
 
 export default function MyBetsPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -19,27 +21,25 @@ export default function MyBetsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
+  const fetchBets = async (userId: string) => {
+      setIsLoading(true);
+      try {
+          const userBets = await getBetsByUserId(userId);
+          setBets(userBets);
+      } catch (error) {
+           console.error("Failed to load bets:", error);
+           toast({ title: "Erro ao Carregar Apostas", description: "Não foi possível buscar seu histórico.", variant: "destructive" });
+      } finally {
+          setIsLoading(false);
+      }
+  };
+
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
       setUser(parsedUser);
-      
-      const fetchBets = async () => {
-          setIsLoading(true);
-          try {
-              const userBets = await getBetsByUserId(parsedUser.id);
-              setBets(userBets);
-          } catch (error) {
-               console.error("Failed to load bets:", error);
-               toast({ title: "Erro ao Carregar Apostas", description: "Não foi possível buscar seu histórico.", variant: "destructive" });
-          } finally {
-              setIsLoading(false);
-          }
-      };
-      
-      fetchBets();
-
+      fetchBets(parsedUser.id);
     } else {
         setIsLoading(false);
     }
@@ -91,6 +91,34 @@ Boa Sorte!
         const whatsappUrl = `https://wa.me/?text=${betText}`;
         window.open(whatsappUrl, '_blank');
     }
+
+    const handleCancelBet = async (betToCancel: Bet) => {
+        if (!user) return;
+        try {
+            const { role, commission = 0 } = user;
+            await cancelBet(betToCancel.id, betToCancel.userId, betToCancel.amount, role, commission);
+
+            const updatedUser = await updateUserBalance(user.id);
+            if (updatedUser) {
+                setUser(updatedUser);
+                sessionStorage.setItem('user', JSON.stringify(updatedUser));
+            }
+
+            toast({
+                title: "Aposta Cancelada!",
+                description: `A aposta ${betToCancel.pouleId} foi cancelada.`,
+                variant: "default",
+            });
+            fetchBets(user.id);
+
+        } catch (error: any) {
+            toast({
+                title: "Erro ao Cancelar",
+                description: error.message || "Não foi possível cancelar a aposta.",
+                variant: "destructive"
+            });
+        }
+    };
     
   return (
     <div className="flex flex-col gap-8">
@@ -133,6 +161,8 @@ Boa Sorte!
                 {bets.map((bet) => {
                     const isCancelled = bet.status === 'cancelled';
                     const createdAt = bet.createdAt instanceof Date ? bet.createdAt : bet.createdAt.toDate();
+                    const canBeCancelled = (user?.role === 'admin' || user?.role === 'cambista') && bet.status === 'active';
+                    
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground")}>
                             <TableCell className="font-mono text-xs">
@@ -190,6 +220,35 @@ Boa Sorte!
                                                 <Share2 className="mr-2 h-4 w-4"/>
                                                 <span>Compartilhar</span>
                                             </DropdownMenuItem>
+                                            {canBeCancelled && (
+                                              <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem 
+                                                      onSelect={(e) => e.preventDefault()} 
+                                                      className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                                    >
+                                                        <Trash2 className="mr-2 h-4 w-4"/>
+                                                        <span>Cancelar Aposta</span>
+                                                    </DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Confirmar Cancelamento</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Tem certeza que deseja cancelar esta aposta? Esta ação não pode ser desfeita.
+                                                            {user.role === 'user' && ` O valor de ${bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} será estornado ao seu saldo.`}
+                                                            {user.role === 'cambista' && ` A sua comissão referente a esta aposta será deduzida do seu saldo.`}
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Voltar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleCancelBet(bet)}>
+                                                            Confirmar Cancelamento
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                              </AlertDialog>
+                                            )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
