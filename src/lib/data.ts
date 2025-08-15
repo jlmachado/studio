@@ -489,16 +489,14 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     // Adjust end date to include the whole day
     endDate.setHours(23, 59, 59, 999);
     
-    // This query requires a composite index on (userId, createdAt). 
-    // The Firebase error message will provide a direct link to create it.
-    const betsQuery = query(
-        betsCollection, 
-        where("userId", "==", userId),
-        where("createdAt", ">=", Timestamp.fromDate(startDate)),
-        where("createdAt", "<=", Timestamp.fromDate(endDate))
-    );
+    // Fetch all bets for the user first, then filter by date in code.
+    // This avoids the need for a composite index in Firestore.
+    const allUserBets = await getBetsByUserId(userId);
 
-    const querySnapshot = await getDocs(betsQuery);
+    const betsInPeriod = allUserBets.filter(bet => {
+        const betDate = bet.createdAt as Date; // getBetsByUserId already converts it
+        return betDate >= startDate && betDate <= endDate;
+    });
 
     let totalBets = 0;
     let totalPrizes = 0;
@@ -506,8 +504,7 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     const allBetTypes = await getAvailableBetTypes();
     const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
 
-    querySnapshot.forEach(doc => {
-        const bet = doc.data() as Bet;
+    betsInPeriod.forEach(bet => {
         if (bet.status !== 'cancelled') {
             totalBets += bet.amount;
             if (bet.status === 'won') {
