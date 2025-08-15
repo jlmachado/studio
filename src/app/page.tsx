@@ -86,7 +86,7 @@ export default function HomePage() {
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
                   <Button asChild size="lg" className="font-bold">
-                    <Link href="/dashboard">Comece a Apostar</Link>
+                    <Link href="/signup">Comece a Apostar</Link>
                   </Button>
                   <Button asChild size="lg" variant="secondary">
                      <Link href="#how-it-works">Saiba Mais</Link>
