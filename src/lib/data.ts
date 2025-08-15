@@ -284,7 +284,7 @@ export async function getAllBets(count: number = 5): Promise<Bet[]> {
 }
 
 export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: number }> {
-    const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]), orderBy("createdAt", "desc"));
+    const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]));
     const querySnapshot = await getDocs(q);
     
     let totalAmount = 0;
@@ -298,7 +298,7 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
             ...data, 
             createdAt: data.createdAt.toDate() 
         } as Bet;
-    });
+    }).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()); // Sort manually after fetching
     
     return { bets, totalAmount };
 }
