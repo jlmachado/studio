@@ -45,8 +45,8 @@ export default function SettingsPage() {
           getHomepageImages(),
           getLogo()
         ]);
-        setImages(currentImages);
-        setLogoUrl(currentLogo);
+        setImages(currentImages || []);
+        setLogoUrl(currentLogo || '');
       } catch (error) {
         toast({
           title: 'Erro ao carregar dados',
@@ -144,7 +144,7 @@ export default function SettingsPage() {
       const base64Url = await readFileAsDataURL(newLogoFile);
       await setLogo(base64Url);
       const updatedLogo = await getLogo();
-      setLogoUrl(updatedLogo);
+      setLogoUrl(updatedLogo || '');
       setNewLogoFile(null);
 
       toast({
