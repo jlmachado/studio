@@ -184,21 +184,34 @@ function NewBetForm() {
     const generatePouleText = (pouleId: string) => {
         const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
         
-        let text = `*BET-LOTERIA - Poule ${pouleId}*\n`;
+        let text = `*BET-LOTERIA - Comprovante de Aposta*\n`;
+        text += `---------------------------------\n`;
+        text += `*Poule:* ${pouleId}\n`;
         text += `*Data:* ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())}\n`;
-        text += '---------------------------------\n';
         
+        let contestsText = '';
         selectedContests.forEach(({ lotteryName, contest }) => {
-            text += `*Loteria:* ${lotteryName} - ${contest.name} (${contest.time})\n`;
+            contestsText += `*Loteria:* ${lotteryName}\n`;
+            contestsText += `*Concurso:* ${contest.name} (${contest.time})\n`;
         });
+        text += contestsText;
+        text += `---------------------------------\n`;
         
-        text += '---------------------------------\n';
+        let betsText = '';
+        const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
+        const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
+        const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
+
         numbers.forEach(number => {
-            text += `*Aposta:* ${selectedBetTypeInfo?.label} | ${number} | ${prizeRange}º | Valor: ${amount}\n`;
+            betsText += `*Aposta:* ${selectedBetTypeInfo?.label}\n`;
+            betsText += `*Prêmio(s):* ${prizeRange}º\n`;
+            betsText += `*Número(s):* ${number}\n`;
+            betsText += `*Valor Apostado:* ${amount}\n`;
         });
-        text += '---------------------------------\n';
+        text += betsText;
+        text += `---------------------------------\n`;
         text += `*Valor Total:* ${totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n`;
-        text += 'Boa Sorte!';
+        text += `Boa Sorte!`;
 
         return encodeURIComponent(text);
     };
