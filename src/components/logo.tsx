@@ -5,22 +5,34 @@ import { cn } from "@/lib/utils";
 import { getLogo } from "@/lib/data";
 import Image from 'next/image';
 import { useEffect, useState } from "react";
+import { Skeleton } from "./ui/skeleton";
 
 export function Logo({ className }: { className?: string }) {
-  const [logoUrl, setLogoUrl] = useState('');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     getLogo().then(url => {
       setLogoUrl(url);
       setIsLoading(false);
-    });
+    }).catch(err => {
+      console.error("Failed to load logo:", err);
+      setIsLoading(false);
+    })
   }, []);
 
   if (isLoading) {
-    // You can return a placeholder or skeleton here
-    return <div className={cn("w-[160px] h-[40px] bg-muted rounded", className)}></div>;
+    return <Skeleton className={cn("w-[160px] h-[40px]", className)} />;
   }
+  
+  if (!logoUrl) {
+    return (
+        <div className={cn("flex items-center text-lg font-bold", className)}>
+            Bet Loteria
+        </div>
+    );
+  }
+
 
   return (
     <div className={cn("flex items-center", className)}>

@@ -9,11 +9,21 @@ const SITE_CONFIG_DOC_ID = 'site_config';
 
 const settingsDocRef = doc(db, SETTINGS_COLLECTION, SITE_CONFIG_DOC_ID);
 
+// --- Cached Site Config ---
+let siteConfigCache: any = null;
+
 const getSiteConfig = async (): Promise<any> => {
+    // Return from cache if available
+    if (siteConfigCache) {
+        return siteConfigCache;
+    }
+
     const docSnap = await getDoc(settingsDocRef);
     if (docSnap.exists()) {
-        return docSnap.data();
+        siteConfigCache = docSnap.data();
+        return siteConfigCache;
     }
+    
     // Default config if nothing is in the database, also writes it back.
     const defaultConfig = {
         dischargeThreshold: 1000,
@@ -21,8 +31,15 @@ const getSiteConfig = async (): Promise<any> => {
         appLogoUrl: 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
     };
     await setDoc(settingsDocRef, defaultConfig);
-    return defaultConfig;
+    siteConfigCache = defaultConfig;
+    return siteConfigCache;
 };
+
+// Function to invalidate the cache when settings are updated
+const invalidateSiteConfigCache = () => {
+    siteConfigCache = null;
+};
+
 
 export const getLogo = async (): Promise<string> => {
     const config = await getSiteConfig();
@@ -31,10 +48,12 @@ export const getLogo = async (): Promise<string> => {
 
 export const setLogo = async (newUrl: string): Promise<void> => {
     await setDoc(settingsDocRef, { appLogoUrl: newUrl }, { merge: true });
+    invalidateSiteConfigCache();
 };
 
 export const setDischargeThreshold = async (newThreshold: number): Promise<number> => {
     await setDoc(settingsDocRef, { dischargeThreshold: newThreshold }, { merge: true });
+    invalidateSiteConfigCache();
     return newThreshold;
 };
 
@@ -54,6 +73,7 @@ export const addHomepageImage = async (imageUrl: string): Promise<void> => {
     if (!currentImages.includes(imageUrl)) {
         await setDoc(settingsDocRef, { homepageCarouselImages: [...currentImages, imageUrl] }, { merge: true });
     }
+    invalidateSiteConfigCache();
 };
 
 export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
@@ -61,6 +81,7 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
     const currentImages = config.homepageCarouselImages || [];
     const updatedImages = currentImages.filter((url: string) => url !== imageUrl);
     await setDoc(settingsDocRef, { homepageCarouselImages: updatedImages }, { merge: true });
+    invalidateSiteConfigCache();
 };
 
 export const extractions: Extraction[] = [
