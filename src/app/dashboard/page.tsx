@@ -27,11 +27,11 @@ import { useEffect, useState } from 'react';
 import { Result } from '@/lib/types';
 
 export default function DashboardPage() {
-    const today = new Date();
-    const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
+    const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
 
     useEffect(() => {
+        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(new Date()));
         getResults().then(setResults);
     }, []);
 

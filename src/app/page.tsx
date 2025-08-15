@@ -18,14 +18,14 @@ import Autoplay from "embla-carousel-autoplay"
 
 
 export default function HomePage() {
-    const today = new Date();
-    const formattedDate = new Intl.DateTimeFormat('pt-BR').format(today);
+    const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
     const [carouselImages, setCarouselImages] = useState<string[]>([]);
     const plugin = useRef(Autoplay({ delay: 4000, stopOnInteraction: true }));
 
 
     useEffect(() => {
+        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(new Date()));
         getResults().then(setResults);
         getHomepageImages().then(setCarouselImages);
     }, []);
