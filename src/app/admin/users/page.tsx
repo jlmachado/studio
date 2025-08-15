@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -24,21 +25,35 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
 
-export default function UsersPage() {
+function UsersTable() {
+  const searchParams = useSearchParams();
+  const filterRole = searchParams.get('role');
+
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
   const fetchAndSetUsers = async () => {
       setIsLoading(true);
-      const allUsers = await getUsers();
-      setUsers(allUsers.filter(user => user.role !== 'discharge'));
+      let allUsers = await getUsers();
+      
+      // Filter out 'discharge' role always
+      allUsers = allUsers.filter(user => user.role !== 'discharge');
+
+      if (filterRole === 'user') {
+          // 'user' role should include 'admin' as well, as they are clients.
+          allUsers = allUsers.filter(user => user.role === 'user' || user.role === 'admin');
+      } else if (filterRole) {
+          allUsers = allUsers.filter(user => user.role === filterRole);
+      }
+
+      setUsers(allUsers);
       setIsLoading(false);
   }
 
   useEffect(() => {
     fetchAndSetUsers();
-  }, []);
+  }, [filterRole]);
 
   const handleDelete = async (userId: string, userName: string) => {
     try {
@@ -71,6 +86,10 @@ export default function UsersPage() {
         return <Badge variant="outline" className="flex items-center gap-1 w-fit"><UserIcon className="h-3 w-3" /> <span>Usuário</span></Badge>;
     }
   };
+  
+  const cardTitle = filterRole ? `Usuários: ${filterRole === 'user' ? 'Clientes' : 'Cambistas'}` : 'Todos os Usuários';
+  const cardDescription = filterRole ? `Visualizando apenas ${filterRole === 'user' ? 'clientes (usuários e admins)' : 'cambistas'}` : "Visualize e gerencie os usuários cadastrados no sistema.";
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -89,9 +108,14 @@ export default function UsersPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Todos os Usuários</CardTitle>
+          <CardTitle>{cardTitle}</CardTitle>
           <CardDescription>
-            Visualize e gerencie os usuários cadastrados no sistema.
+            {cardDescription}
+            {filterRole && (
+              <Button variant="link" asChild className="p-0 ml-2 h-auto">
+                <Link href="/admin/users">Limpar filtro</Link>
+              </Button>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -174,4 +198,13 @@ export default function UsersPage() {
       </Card>
     </div>
   );
+}
+
+
+export default function UsersPage() {
+  return (
+    <Suspense fallback={<div>Carregando usuários...</div>}>
+      <UsersTable />
+    </Suspense>
+  )
 }

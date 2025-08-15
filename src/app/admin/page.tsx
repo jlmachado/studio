@@ -150,7 +150,7 @@ export default function AdminPage() {
                 value={String(totalClients)}
                 icon={Users}
                  description="Total de jogadores registrados"
-                 href="/admin/users"
+                 href="/admin/users?role=user"
                  isLoading={isLoading.stats}
             />
              <StatCard 
@@ -158,7 +158,7 @@ export default function AdminPage() {
                 value={String(totalCambistas)}
                 icon={UserCheck}
                 description="Total de operadores do sistema"
-                href="/admin/users"
+                href="/admin/users?role=cambista"
                 isLoading={isLoading.stats}
             />
        </div>
