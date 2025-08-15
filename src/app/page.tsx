@@ -25,7 +25,8 @@ export default function HomePage() {
 
 
     useEffect(() => {
-        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(new Date()));
+        const date = new Date();
+        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(date));
         getResults().then(setResults);
         getHomepageImages().then(setCarouselImages);
     }, []);
@@ -93,7 +94,7 @@ export default function HomePage() {
                                     width="600"
                                     height="400"
                                     alt={`Imagem do carrossel ${index + 1}`}
-                                    className="object-cover w-full h-full"
+                                    className="object-cover w-full"
                                 />
                             </CardContent>
                         </Card>
