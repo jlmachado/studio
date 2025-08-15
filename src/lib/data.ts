@@ -455,14 +455,16 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
 
     const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
     
-    const betsQuery = query(betsCollection, where('status', '!=', 'cancelled'));
+    // Fetch all bets made by any cambista
+    const betsQuery = query(betsCollection, where('userId', 'in', Array.from(cambistaMap.keys())));
     const allBetsSnapshot = await getDocs(betsQuery);
 
     let totalCommissionPaid = 0;
 
     allBetsSnapshot.forEach(doc => {
         const bet = doc.data() as Bet;
-         if (cambistaMap.has(bet.userId)) {
+        // Filter out cancelled bets in code
+        if (bet.status !== 'cancelled') {
             const commissionRate = cambistaMap.get(bet.userId);
             if (commissionRate) {
                 totalCommissionPaid += bet.amount * (commissionRate / 100);
@@ -485,14 +487,9 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     
     // Adjust end date to include the whole day
     endDate.setHours(23, 59, 59, 999);
-
-    const betsQuery = query(
-        betsCollection,
-        where("userId", "==", userId),
-        where("createdAt", ">=", Timestamp.fromDate(startDate)),
-        where("createdAt", "<=", Timestamp.fromDate(endDate))
-    );
-
+    
+    // Fetch all bets for the user without date filtering in the query
+    const betsQuery = query(betsCollection, where("userId", "==", userId));
     const querySnapshot = await getDocs(betsQuery);
 
     let totalBets = 0;
@@ -502,13 +499,18 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
 
     querySnapshot.forEach(doc => {
-        const bet = doc.data() as Bet;
-        if (bet.status !== 'cancelled') {
-            totalBets += bet.amount;
-        }
-        if (bet.status === 'won') {
-            const multiplier = betTypeMap.get(bet.betType) || 0;
-            totalPrizes += bet.amount * multiplier;
+        const bet = doc.data() as Bet & { createdAt: Timestamp };
+        const betDate = bet.createdAt.toDate();
+        
+        // Filter by date range in the code
+        if (betDate >= startDate && betDate <= endDate) {
+            if (bet.status !== 'cancelled') {
+                totalBets += bet.amount;
+            }
+            if (bet.status === 'won') {
+                const multiplier = betTypeMap.get(bet.betType) || 0;
+                totalPrizes += bet.amount * multiplier;
+            }
         }
     });
 
