@@ -1,7 +1,7 @@
 
 import { User } from './types';
 import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit, documentId, getCountFromServer } from 'firebase/firestore';
 
 const usersCollection = collection(db, 'users');
 
@@ -107,10 +107,40 @@ export async function updateUserBalance(userId: string, newBalance: number): Pro
  * Firebase function to get all users.
  * @returns An array of all users.
  */
-export async function getUsers(): Promise<User[]> {
-    const querySnapshot = await getDocs(usersCollection);
+export async function getUsers(ids?: string[]): Promise<User[]> {
+    let q;
+    if (ids && ids.length > 0) {
+        // Fetch specific users by their IDs
+        q = query(usersCollection, where(documentId(), 'in', ids));
+    } else {
+        // Fetch all users (can be slow)
+        q = query(usersCollection);
+    }
+    const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => userFromDoc(doc) as User);
 }
+
+export async function getUserStats(): Promise<{ totalClients: number, totalCambistas: number, totalUserBalance: number }> {
+    const clientsQuery = query(usersCollection, where('role', '==', 'user'));
+    const cambistasQuery = query(usersCollection, where('role', '==', 'cambista'));
+    
+    const clientSnapshot = await getCountFromServer(clientsQuery);
+    const cambistaSnapshot = await getCountFromServer(cambistasQuery);
+    
+    const totalClients = clientSnapshot.data().count;
+    const totalCambistas = cambistaSnapshot.data().count;
+
+    // Calculating total balance still requires fetching the documents.
+    // This is less efficient but necessary if the balance is needed.
+    let totalUserBalance = 0;
+    if (totalClients > 0) {
+        const usersSnapshot = await getDocs(clientsQuery);
+        totalUserBalance = usersSnapshot.docs.reduce((acc, doc) => acc + (doc.data().balance || 0), 0);
+    }
+    
+    return { totalClients, totalCambistas, totalUserBalance };
+}
+
 
 /**
  * Firebase function to get a single user by ID.
@@ -145,3 +175,5 @@ export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'pa
     }
     return null;
 }
+
+    

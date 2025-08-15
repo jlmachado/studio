@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck } from "lucide-react";
-import { getUsers } from "@/lib/auth";
+import { getUsers, getUserStats } from "@/lib/auth";
 import { getAllBets, getDischargeThreshold, getDischargedBets } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
@@ -50,51 +50,60 @@ export default function AdminPage() {
     const [isLoading, setIsLoading] = useState({
         stats: true,
         bets: true,
+        users: true,
     });
     const [latestBets, setLatestBets] = useState<Bet[]>([]);
-    const [allUsers, setAllUsers] = useState<User[]>([]);
-    const [dischargeThreshold, setDischargeThreshold] = useState(0);
-    const [dischargedBets, setDischargedBets] = useState<Bet[]>([]);
     const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
+    const [dischargeThreshold, setDischargeThreshold] = useState(0);
+    const [totalDischargedAmount, setTotalDischargedAmount] = useState(0);
+
+    // Stats state
+    const [totalUserBalance, setTotalUserBalance] = useState(0);
+    const [totalClients, setTotalClients] = useState(0);
+    const [totalCambistas, setTotalCambistas] = useState(0);
     
     const refreshData = async () => {
-        setIsLoading(prev => ({ ...prev, stats: true, bets: true }));
+        setIsLoading(prev => ({ ...prev, stats: true, bets: true, users: true }));
          try {
-            // Fetch stats data
-            const usersPromise = getUsers();
+            // Fetch stats data using optimized queries
+            const statsPromise = getUserStats();
             const thresholdPromise = getDischargeThreshold();
             const dischargedPromise = getDischargedBets();
 
-            const [users, threshold, discharged] = await Promise.all([usersPromise, thresholdPromise, dischargedPromise]);
+            const [stats, threshold, dischargedData] = await Promise.all([statsPromise, thresholdPromise, dischargedPromise]);
             
-            setAllUsers(users.filter(u => u.role !== 'discharge'));
+            setTotalClients(stats.totalClients);
+            setTotalCambistas(stats.totalCambistas);
+            setTotalUserBalance(stats.totalUserBalance);
             setDischargeThreshold(threshold);
-            setDischargedBets(discharged);
+            setTotalDischargedAmount(dischargedData.totalAmount);
             
-            const userMapInstance = new Map(users.map(u => [u.id, u]));
-            setUserMap(userMapInstance);
             setIsLoading(prev => ({ ...prev, stats: false }));
 
-            // Fetch bets data separately
+            // Fetch latest bets
             const bets = await getAllBets();
             setLatestBets(bets);
-            setIsLoading(prev => ({ ...prev, bets: false }));
+
+             // Fetch user data for the latest bets
+            const userIds = [...new Set(bets.map(bet => bet.userId))];
+            if (userIds.length > 0) {
+                const users = await getUsers(userIds);
+                const userMapInstance = new Map(users.map(u => [u.id, u]));
+                setUserMap(userMapInstance);
+            }
+             setIsLoading(prev => ({ ...prev, users: false, bets: false }));
+
 
          } catch (error) {
             console.error("Failed to refresh admin data:", error);
             // Optionally, show a toast to the user
-             setIsLoading({ stats: false, bets: false });
+             setIsLoading({ stats: false, bets: false, users: false });
          }
     }
 
     useEffect(() => {
         refreshData();
     }, []);
-
-    const totalUserBalance = allUsers.filter(u => u.role === 'user').reduce((acc, user) => acc + user.balance, 0);
-    const totalClients = allUsers.filter(u => u.role === 'user').length;
-    const totalCambistas = allUsers.filter(u => u.role === 'cambista').length; 
-    const totalDischargedAmount = dischargedBets.reduce((acc, bet) => acc + bet.amount, 0);
 
     const bankBalance = 50000; 
 
@@ -260,3 +269,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, AlertTriangle, User as UserIcon, Shield } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, AlertTriangle, User as UserIcon, Shield, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getDischargedBets, cancelBet } from "@/lib/data";
@@ -29,12 +29,20 @@ export default function DischargedBetsPage() {
   const [bets, setBets] = useState<Bet[]>([]);
   const { toast } = useToast();
   const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
+  const [isLoading, setIsLoading] = useState(true);
 
 
   const refreshData = async () => {
-      setBets(await getDischargedBets());
-      const users = await getUsers();
-      setUserMap(new Map(users.map(u => [u.id, u])));
+      setIsLoading(true);
+      const { bets: dischargedBets } = await getDischargedBets();
+      setBets(dischargedBets);
+
+      if (dischargedBets.length > 0) {
+        const userIds = [...new Set(dischargedBets.map(bet => bet.userId))];
+        const users = await getUsers(userIds);
+        setUserMap(new Map(users.map(u => [u.id, u])));
+      }
+      setIsLoading(false);
   }
 
   useEffect(() => {
@@ -80,7 +88,11 @@ export default function DischargedBetsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {bets.length > 0 ? (
+          {isLoading ? (
+             <div className="flex justify-center items-center py-8">
+                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             </div>
+          ) : bets.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -188,3 +200,5 @@ export default function DischargedBetsPage() {
     </div>
   );
 }
+
+    

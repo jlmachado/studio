@@ -1,7 +1,7 @@
 
 import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId,getCountFromServer } from 'firebase/firestore';
 
 // Configuration for site settings stored in Firestore
 const SETTINGS_COLLECTION = 'settings';
@@ -257,10 +257,23 @@ export async function cancelBet(betId: string): Promise<Bet | null> {
 }
 
 
-export async function getBetsByUserId(userId: string): Promise<Bet[]> {
-    const q = query(betsCollection, where("userId", "==", userId), orderBy("createdAt", "desc"));
+export async function getBetsByUserId(userId: string, lastVisibleBet?: Bet): Promise<{ bets: Bet[], lastVisible: any }> {
+    const BATCH_SIZE = 10;
+    
+    let q = query(
+        betsCollection, 
+        where("userId", "==", userId), 
+        orderBy("createdAt", "desc"),
+        limit(BATCH_SIZE)
+    );
+
+    if (lastVisibleBet) {
+         const lastVisibleDoc = await getDoc(doc(betsCollection, lastVisibleBet.id));
+         q = query(q, startAfter(lastVisibleDoc));
+    }
+
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    const bets = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return { 
             id: doc.id, 
@@ -268,6 +281,10 @@ export async function getBetsByUserId(userId: string): Promise<Bet[]> {
             createdAt: data.createdAt.toDate() 
         } as Bet;
     });
+
+    const lastVisible = querySnapshot.docs[querySnapshot.docs.length - 1];
+
+    return { bets, lastVisible };
 }
 
 export async function getAllBets(): Promise<Bet[]> {
@@ -283,17 +300,24 @@ export async function getAllBets(): Promise<Bet[]> {
     });
 }
 
-export async function getDischargedBets(): Promise<Bet[]> {
+export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: number }> {
     const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]), orderBy("createdAt", "desc"));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-        const data = doc.data();
+    
+    let totalAmount = 0;
+    const bets = querySnapshot.docs.map(doc => {
+        const data = doc.data() as Omit<Bet, 'id'>;
+        if (data.status === 'discharged') {
+            totalAmount += data.amount;
+        }
         return { 
             id: doc.id, 
             ...data, 
             createdAt: data.createdAt.toDate() 
         } as Bet;
     });
+    
+    return { bets, totalAmount };
 }
 
 const transactionsCollection = collection(db, 'transactions');
@@ -310,5 +334,32 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
+const usersCollection = collection(db, 'users');
+
+export async function getUserStats(): Promise<{ totalClients: number, totalCambistas: number, totalUserBalance: number }> {
+    const clientsQuery = query(usersCollection, where('role', '==', 'user'));
+    const cambistasQuery = query(usersCollection, where('role', '==', 'cambista'));
+    
+    const clientSnapshot = await getCountFromServer(clientsQuery);
+    const cambistaSnapshot = await getCountFromServer(cambistasQuery);
+    
+    const totalClients = clientSnapshot.data().count;
+    const totalCambistas = cambistaSnapshot.data().count;
+
+    // Calculating total balance still requires fetching the documents.
+    // This is less efficient but necessary if the balance is needed.
+    // For now, we only need the counts, which is much faster.
+    // If balance is needed later, this part can be uncommented.
+    let totalUserBalance = 0;
+    if (totalClients > 0) {
+        const usersSnapshot = await getDocs(clientsQuery);
+        totalUserBalance = usersSnapshot.docs.reduce((acc, doc) => acc + (doc.data().balance || 0), 0);
+    }
+    
+    return { totalClients, totalCambistas, totalUserBalance };
+}
+
+    
 
     
