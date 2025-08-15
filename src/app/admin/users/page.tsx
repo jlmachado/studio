@@ -18,7 +18,8 @@ export default function UsersPage() {
   useEffect(() => {
     async function fetchUsers() {
       const allUsers = await getUsers();
-      setUsers(allUsers);
+      // Filter out the 'discharge' role to match the dashboard count
+      setUsers(allUsers.filter(user => user.role !== 'discharge'));
     }
     fetchUsers();
   }, []);
