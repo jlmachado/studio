@@ -356,9 +356,9 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
 }
 
 export async function getWonBets(): Promise<Bet[]> {
-    const q = query(betsCollection, where("status", "==", "won"), orderBy("createdAt", "desc"));
+    const q = query(betsCollection, where("status", "==", "won"));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    const bets = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return { 
             id: doc.id, 
@@ -366,6 +366,8 @@ export async function getWonBets(): Promise<Bet[]> {
             createdAt: data.createdAt.toDate() 
         } as Bet;
     });
+    // Sort in code to avoid composite index
+    return bets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 /**
