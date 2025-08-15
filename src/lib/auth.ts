@@ -1,7 +1,7 @@
 
 import { User } from './types';
 import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit } from 'firebase/firestore';
 
 const usersCollection = collection(db, 'users');
 
@@ -55,26 +55,33 @@ export async function login(email: string, password_input: string): Promise<Omit
 export async function signup(name: string, email: string, password_input: string, role: User['role'] = 'user', commission?: number): Promise<Omit<User, 'password'>> {
     console.log("Attempting Firebase signup for:", email);
     
-    const q = query(usersCollection, where("email", "==", email));
-    const querySnapshot = await getDocs(q);
+    const emailQuery = query(usersCollection, where("email", "==", email));
+    const emailQuerySnapshot = await getDocs(emailQuery);
 
-    if (!querySnapshot.empty) {
+    if (!emailQuerySnapshot.empty) {
         throw new Error("Este email já está cadastrado.");
     }
+
+    // Check if this is the first user
+    const allUsersQuery = query(usersCollection, limit(1));
+    const allUsersSnapshot = await getDocs(allUsersQuery);
+    const isFirstUser = allUsersSnapshot.empty;
+
+    const newUserRole = isFirstUser ? 'admin' : role;
 
     const newUser: Omit<User, 'id'> = {
         name,
         email,
         password: password_input,
-        role: role,
+        role: newUserRole,
         balance: 0,
-        ...(role === 'cambista' && { commission: commission || 0 }),
+        ...(newUserRole === 'cambista' && { commission: commission || 0 }),
     };
 
     const docRef = await addDoc(usersCollection, newUser);
     
     const { password, ...userWithoutPassword } = newUser;
-    console.log("Firebase signup successful for:", email);
+    console.log(`Firebase signup successful for: ${email}. Role: ${newUserRole}`);
     return { ...userWithoutPassword, id: docRef.id };
 }
 
