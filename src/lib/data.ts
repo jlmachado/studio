@@ -2,47 +2,60 @@
 import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
 import { updateUserBalance } from './auth';
 
-let mockBets: Bet[] = [];
-let mockResults: Result[] = [];
-let mockTransactions: Transaction[] = [];
-let nextBetId = 1;
-let nextTransactionId = 1;
-let dischargeThreshold = 1000;
-let homepageCarouselImages: string[] = [
+// By moving these to the global scope (or a more persistent store in a real app),
+// they won't be reset on every hot-reload in development.
+declare global {
+  var mockBets: Bet[];
+  var mockResults: Result[];
+  var mockTransactions: Transaction[];
+  var nextBetId: number;
+  var nextTransactionId: number;
+  var dischargeThreshold: number;
+  var homepageCarouselImages: string[];
+  var appLogoUrl: string;
+}
+
+global.mockBets = global.mockBets || [];
+global.mockResults = global.mockResults || [];
+global.mockTransactions = global.mockTransactions || [];
+global.nextBetId = global.nextBetId || 1;
+global.nextTransactionId = global.nextTransactionId || 1;
+global.dischargeThreshold = global.dischargeThreshold || 1000;
+global.homepageCarouselImages = global.homepageCarouselImages || [
     'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
 ];
-let appLogoUrl = 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png';
+global.appLogoUrl = global.appLogoUrl || 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png';
 
 
 export const getLogo = async (): Promise<string> => {
-    return appLogoUrl;
+    return global.appLogoUrl;
 }
 
 export const setLogo = async (newUrl: string): Promise<void> => {
-    appLogoUrl = newUrl;
+    global.appLogoUrl = newUrl;
 }
 
 export const setDischargeThreshold = async (newThreshold: number) => {
-    dischargeThreshold = newThreshold;
+    global.dischargeThreshold = newThreshold;
     return newThreshold;
 }
 
 export const getDischargeThreshold = async () => {
-    return dischargeThreshold;
+    return global.dischargeThreshold;
 }
 
 export const getHomepageImages = async (): Promise<string[]> => {
-    return homepageCarouselImages;
+    return global.homepageCarouselImages;
 }
 
 export const addHomepageImage = async (imageUrl: string): Promise<void> => {
-    if (!homepageCarouselImages.includes(imageUrl)) {
-        homepageCarouselImages.push(imageUrl);
+    if (!global.homepageCarouselImages.includes(imageUrl)) {
+        global.homepageCarouselImages.push(imageUrl);
     }
 }
 
 export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
-    homepageCarouselImages = homepageCarouselImages.filter(url => url !== imageUrl);
+    global.homepageCarouselImages = global.homepageCarouselImages.filter(url => url !== imageUrl);
 }
 
 
@@ -149,17 +162,17 @@ export const betTypes = [
 
 export async function addResult(newResult: Omit<Result, 'id'>) {
     // Check if a result for this contest already exists and replace it
-    const existingIndex = mockResults.findIndex(r => r.contestId === newResult.contestId);
+    const existingIndex = global.mockResults.findIndex(r => r.contestId === newResult.contestId);
     if (existingIndex !== -1) {
-        mockResults[existingIndex] = { ...newResult, id: mockResults[existingIndex].id };
+        global.mockResults[existingIndex] = { ...newResult, id: global.mockResults[existingIndex].id };
     } else {
-        mockResults.push({ ...newResult, id: `result-${Date.now()}` });
+        global.mockResults.push({ ...newResult, id: `result-${Date.now()}` });
     }
     // In a real app, you'd also process winning bets here.
 }
 
 export async function getResults(): Promise<Result[]> {
-    return [...mockResults];
+    return [...global.mockResults];
 }
 
 export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
@@ -175,24 +188,24 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
         
         const newBet: Bet = {
             ...bet,
-            id: String(nextBetId++),
+            id: String(global.nextBetId++),
             pouleId: pouleId,
             createdAt: createdAt,
             status: status
         };
-        mockBets.push(newBet);
+        global.mockBets.push(newBet);
     });
 
     return { pouleId };
 }
 
 export async function cancelBet(betId: string): Promise<Bet | null> {
-    const betIndex = mockBets.findIndex(b => b.id === betId);
+    const betIndex = global.mockBets.findIndex(b => b.id === betId);
     if (betIndex === -1) {
         throw new Error("Aposta não encontrada para cancelamento.");
     }
     
-    const betToCancel = mockBets[betIndex];
+    const betToCancel = global.mockBets[betIndex];
     
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
@@ -207,28 +220,28 @@ export async function cancelBet(betId: string): Promise<Bet | null> {
     }
     
     betToCancel.status = 'cancelled';
-    mockBets[betIndex] = betToCancel;
+    global.mockBets[betIndex] = betToCancel;
     
     return betToCancel;
 }
 
 
 export async function getBetsByUserId(userId: string): Promise<Bet[]> {
-    const userBets = mockBets.filter(bet => bet.userId === userId);
+    const userBets = global.mockBets.filter(bet => bet.userId === userId);
     return userBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getAllBets(): Promise<Bet[]> {
-    const allBets = [...mockBets];
+    const allBets = [...global.mockBets];
     return allBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getDischargedBets(): Promise<Bet[]> {
-    const discharged = mockBets.filter(bet => bet.status === 'discharged' || bet.status === 'cancelled');
+    const discharged = global.mockBets.filter(bet => bet.status === 'discharged' || bet.status === 'cancelled');
     return discharged.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getTransactionsByUserId(userId: string): Promise<Transaction[]> {
-    const userTransactions = mockTransactions.filter(txn => txn.userId === userId);
+    const userTransactions = global.mockTransactions.filter(txn => txn.userId === userId);
     return userTransactions.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
