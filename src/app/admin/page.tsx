@@ -124,7 +124,7 @@ export default function AdminPage() {
         refreshData();
     }, []);
 
-    const bankBalance = 50000; 
+    const bankProfit = totalBetsValue - totalPrizesPaid - totalCommissionPaid - totalDischargedAmount;
 
   return (
     <div className="flex flex-col gap-8">
@@ -143,10 +143,10 @@ export default function AdminPage() {
 
        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
             <StatCard 
-                title="Saldo da Banca"
-                value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                title="Lucro da Banca"
+                value={bankProfit.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Landmark}
-                description="Caixa atual do sistema"
+                description="Lucro líquido do sistema"
                 isLoading={isLoading.stats}
             />
              <StatCard 
@@ -309,3 +309,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
