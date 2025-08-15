@@ -235,7 +235,7 @@ export async function getResults(): Promise<Result[]> {
 // --- Bet Functions ---
 const betsCollection = collection(db, BETS_COLLECTION);
 
-export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
+export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[]): Promise<{ pouleId: string }> {
     if (!betsToSave || betsToSave.length === 0) {
         throw new Error("Nenhuma aposta para salvar.");
     }
@@ -246,6 +246,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     if (!userSnap.exists()) {
         throw new Error("Usuário não autenticado ou inválido. Aposta não pode ser registrada.");
     }
+    const user = userSnap.data() as User;
 
     const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
@@ -258,12 +259,18 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
+        let commissionAmount;
+        if (user.role === 'cambista' && user.commission) {
+            commissionAmount = bet.amount * (user.commission / 100);
+        }
+
         const newBetDocRef = doc(betsCollection);
         const newBet: Omit<Bet, 'id'> = {
             ...bet,
             pouleId: pouleId,
             createdAt: createdAt,
-            status: status
+            status: status,
+            ...(commissionAmount !== undefined && { commissionAmount }),
         };
         batch.set(newBetDocRef, newBet);
     }
@@ -295,8 +302,8 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
     
     let newBalance = user.balance || 0;
     if (userRole === 'cambista') {
-        const commissionToDeduct = betAmount * ((userCommission || 0) / 100);
-        newBalance -= commissionToDeduct;
+        // When a bet is cancelled, the commission is deducted from the cambista's balance
+        newBalance -= (betToCancel.commissionAmount || 0);
     } else {
         newBalance += betAmount;
     }
@@ -456,86 +463,73 @@ export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBet
  * @returns An object with the total commission amount.
  */
 export async function getCommissionStats(): Promise<{ totalCommissionPaid: number }> {
-    const allUsers = await getUsers();
-    const cambistas = allUsers.filter(u => u.role === 'cambista' && u.commission && u.commission > 0);
-    
-    if (cambistas.length === 0) {
+    const cambistaUsersQuery = query(collection(db, 'users'), where('role', '==', 'cambista'));
+    const cambistaUsersSnapshot = await getDocs(cambistaUsersQuery);
+    if (cambistaUsersSnapshot.empty) {
         return { totalCommissionPaid: 0 };
     }
-
-    const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
+    const cambistaIds = cambistaUsersSnapshot.docs.map(doc => doc.id);
     
     // Fetch all bets made by any cambista
-    const betsQuery = query(betsCollection, where('userId', 'in', Array.from(cambistaMap.keys())));
-    const allBetsSnapshot = await getDocs(betsQuery);
-
+    // Firestore 'in' query is limited to 30 items per batch
     let totalCommissionPaid = 0;
+    for (let i = 0; i < cambistaIds.length; i += 30) {
+        const batchIds = cambistaIds.slice(i, i + 30);
+        const betsQuery = query(betsCollection, where('userId', 'in', batchIds), where('status', '!=', 'cancelled'));
+        const allBetsSnapshot = await getDocs(betsQuery);
 
-    allBetsSnapshot.forEach(doc => {
-        const bet = doc.data() as Bet;
-        // Filter out cancelled bets in code
-        if (bet.status !== 'cancelled') {
-            const commissionRate = cambistaMap.get(bet.userId);
-            if (commissionRate) {
-                totalCommissionPaid += bet.amount * (commissionRate / 100);
-            }
-        }
-    });
+        allBetsSnapshot.forEach(doc => {
+            const bet = doc.data() as Bet;
+            totalCommissionPaid += bet.commissionAmount || 0;
+        });
+    }
 
     return { totalCommissionPaid };
 }
+
 
 /**
  * Gets a financial report for a specific user (cambista) within a date range.
  * This function fetches all bets for the user and filters them in memory.
  * @returns An object with total bets, prizes, commission, and balance.
  */
-export async function getFinancialReport(userId: string, startDate: Date, endDate: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
+export async function getFinancialReport(userId: string, startDateString: string, endDateString: string): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
     const user = await getUsers([userId]).then(users => users[0]);
-    if (!user || user.role !== 'cambista' || user.commission === undefined) {
-        throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
+    if (!user || user.role !== 'cambista') {
+        throw new Error("Usuário não é um cambista válido.");
     }
-    
-    // 1. Fetch all bets from the user, reusing the existing function.
+
     const allUserBets = await getBetsByUserId(userId);
+    
+    const start = new Date(startDateString);
+    start.setUTCHours(0, 0, 0, 0);
 
-    // 2. Filter the bets by the selected date range in the code.
-    const start = new Date(startDate);
-    start.setHours(0, 0, 0, 0);
-
-    const end = new Date(endDate);
-    end.setHours(23, 59, 59, 999);
+    const end = new Date(endDateString);
+    end.setUTCHours(23, 59, 59, 999);
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
-        return betDate >= start && betDate <= end;
+        return betDate >= start && betDate <= end && bet.status !== 'cancelled';
     });
 
-    // 3. Calculate totals from the filtered bets.
     let totalBets = 0;
     let totalPrizes = 0;
+    let totalCommissionInPeriod = 0;
     
     betsInPeriod.forEach(bet => {
-        // Only include non-cancelled bets in the total amount wagered.
-        if (bet.status !== 'cancelled') {
-            totalBets += bet.amount;
-        }
-        // If the bet was a winner, add the prize to the total prizes.
+        totalBets += bet.amount;
         if (bet.status === 'won') {
             totalPrizes += bet.prize || 0;
         }
+        totalCommissionInPeriod += bet.commissionAmount || 0;
     });
 
-    // 4. Get the current commission balance.
-    const totalCommission = user.balance;
-
-    // 5. Calculate the final balance for the house.
-    const balance = totalBets - totalPrizes - totalCommission;
+    const balance = totalBets - totalPrizes - totalCommissionInPeriod;
 
     return {
         totalBets,
         totalPrizes,
-        totalCommission,
+        totalCommission: totalCommissionInPeriod,
         balance
     };
 }

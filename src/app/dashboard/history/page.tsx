@@ -45,7 +45,7 @@ function FinancialReport() {
         setError(null);
         setReport(null);
         try {
-            const data = await getFinancialReport(user.id, new Date(startDate), new Date(endDate));
+            const data = await getFinancialReport(user.id, startDate, endDate);
             setReport(data);
         } catch (err: any) {
              console.error("Error generating report: ", err);
@@ -96,7 +96,7 @@ function FinancialReport() {
                                 <p className="text-xl font-bold text-destructive">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
-                                <p className="text-sm text-muted-foreground">Saldo Comissão</p>
+                                <p className="text-sm text-muted-foreground">Total Comissão (Período)</p>
                                 <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">

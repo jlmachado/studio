@@ -63,6 +63,7 @@ export type Bet = {
     prizeRange: string;
     numbers: string;
     amount: number;
+    commissionAmount?: number; // Commission earned on this specific bet
     createdAt: Date | Timestamp;
     status: 'active' | 'cancelled' | 'discharged' | 'won' | 'lost';
 }

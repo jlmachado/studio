@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Suspense, useState, useEffect, useCallback } from 'react';
@@ -226,7 +227,7 @@ function NewBetForm() {
         return;
     }
     
-    const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
+    const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[] = [];
     const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
 
     const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
@@ -234,7 +235,7 @@ function NewBetForm() {
 
     numbers.forEach(numberLine => {
         selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
-            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
+            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'> = {
                 userId: user.id,
                 lotteryId: lotteryId,
                 lotteryName: lotteryName,
