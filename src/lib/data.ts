@@ -268,7 +268,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     return { pouleId };
 }
 
-export async function cancelBet(betId: string, userId: string, betAmount: number, userRole: User['role'], userCommission: number): Promise<void> {
+export async function cancelBet(betId: string, userId: string, betAmount: number, userRole?: User['role'], userCommission?: number): Promise<void> {
     const betRef = doc(db, 'bets', betId);
     const userRef = doc(db, 'users', userId);
 
@@ -290,7 +290,7 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
     
     let newBalance = user.balance || 0;
     if (userRole === 'cambista') {
-        const commissionToDeduct = betAmount * (userCommission / 100);
+        const commissionToDeduct = betAmount * ((userCommission || 0) / 100);
         newBalance -= commissionToDeduct;
     } else {
         newBalance += betAmount;
@@ -421,15 +421,17 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
     const cambistaIds = cambistas.map(c => c.id);
     const cambistaMap = new Map(cambistas.map(c => [c.id, c.commission]));
 
-    const betsQuery = query(betsCollection, where('userId', 'in', cambistaIds), where('status', '!=', 'cancelled'));
+    const betsQuery = query(betsCollection, where('userId', 'in', cambistaIds));
     const betsSnapshot = await getDocs(betsQuery);
 
     let totalCommissionPaid = 0;
     betsSnapshot.forEach(doc => {
         const bet = doc.data() as Bet;
-        const commissionRate = cambistaMap.get(bet.userId);
-        if (commissionRate) {
-            totalCommissionPaid += bet.amount * (commissionRate / 100);
+        if (bet.status !== 'cancelled') {
+            const commissionRate = cambistaMap.get(bet.userId);
+            if (commissionRate) {
+                totalCommissionPaid += bet.amount * (commissionRate / 100);
+            }
         }
     });
 
