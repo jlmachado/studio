@@ -33,25 +33,36 @@ function CreateUserForm() {
   const [balance, setBalance] = useState<number | string>('');
 
   useEffect(() => {
-    if (userId) {
-      setIsEditing(true);
-      setIsLoading(true);
-      getUserById(userId).then(user => {
-        if (user) {
-          setName(user.name);
-          setEmail(user.email);
-          setRole(user.role);
-          setBalance(user.balance);
-          if (user.role === 'cambista') {
-            setCommission(user.commission || '');
+    async function fetchUser() {
+      if (userId) {
+        setIsEditing(true);
+        setIsLoading(true);
+        try {
+          const user = await getUserById(userId);
+          if (user) {
+            setName(user.name);
+            setEmail(user.email);
+            setRole(user.role);
+            setBalance(user.balance);
+            if (user.role === 'cambista') {
+              setCommission(user.commission || '');
+            }
           }
+        } catch (error) {
+            console.error("Failed to fetch user", error);
+            toast({
+                title: "Erro ao buscar usuário",
+                variant: "destructive"
+            });
+        } finally {
+            setIsLoading(false);
         }
+      } else {
         setIsLoading(false);
-      });
-    } else {
-      setIsLoading(false);
+      }
     }
-  }, [userId]);
+    fetchUser();
+  }, [userId, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
