@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState } from "react";
@@ -50,7 +49,7 @@ function FinancialReport() {
         } catch (err: any) {
              console.error("Error generating report: ", err);
             if (err.code === 'failed-precondition' || err.message.includes("query requires an index")) {
-                 setError("A consulta para este relatório financeiro precisa de um índice no banco de dados que ainda não foi criado. Isto é esperado na primeira execução. O link para criar o índice está no console de logs do navegador. Copie e cole o link em uma nova aba para criar o índice. Após alguns minutos, a função será liberada.");
+                 setError("A consulta para este relatório financeiro precisa de um índice no banco de dados que ainda não foi criado. Copie o link do console de logs do navegador e cole em uma nova aba para criar o índice. Após alguns minutos, a função será liberada.");
             } else {
                 setError(err.message);
             }
@@ -81,7 +80,7 @@ function FinancialReport() {
                     </Button>
                 </div>
                  {error && <Alert variant="destructive"><XCircle className="h-4 w-4"/> <AlertTitle>Erro</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
-                 {report && (
+                 {report && user && (
                     <Card className="bg-muted/50">
                         <CardHeader>
                             <CardTitle className="text-lg flex items-center gap-2"><LineChart/> Balanço do Período</CardTitle>
@@ -96,13 +95,13 @@ function FinancialReport() {
                                 <p className="text-xl font-bold text-destructive">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
-                                <p className="text-sm text-muted-foreground">Sua Comissão</p>
-                                <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                                <p className="text-sm text-muted-foreground">Saldo Comissão</p>
+                                <p className="text-xl font-bold text-blue-400">{user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
                                 <p className="text-sm text-muted-foreground">Balanço (Lucro da Banca)</p>
                                 <p className={cn("text-xl font-bold", report.balance >= 0 ? "text-primary" : "text-destructive")}>
-                                    {report.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                    {(report.totalBets - report.totalPrizes - user.balance).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                 </p>
                             </div>
                         </CardContent>
@@ -231,7 +230,7 @@ export default function HistoryPage() {
   }, []);
   
   const pageTitle = "Financeiro";
-  const pageDescription = "Consulte prêmios e visualize todas as suas transações, como depósitos, saques, apostas e prêmios.";
+  const pageDescription = "Consulte prêmios e visualize o relatório financeiro de suas apostas.";
 
 
   return (

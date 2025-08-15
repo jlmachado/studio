@@ -486,9 +486,12 @@ export async function getFinancialReport(userId: string, startDateInput: Date, e
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
-    // Correctly normalize dates to avoid timezone issues.
-    const startDate = new Date(startDateInput.getFullYear(), startDateInput.getMonth(), startDateInput.getDate(), 0, 0, 0, 0);
-    const endDate = new Date(endDateInput.getFullYear(), endDateInput.getMonth(), endDateInput.getDate(), 23, 59, 59, 999);
+    // Set time to the beginning of the day for startDate and end of the day for endDate
+    const startDate = new Date(startDateInput);
+    startDate.setHours(0, 0, 0, 0);
+
+    const endDate = new Date(endDateInput);
+    endDate.setHours(23, 59, 59, 999);
     
     const allUserBets = await getBetsByUserId(userId);
 
