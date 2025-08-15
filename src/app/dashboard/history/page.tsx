@@ -8,7 +8,7 @@ import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Se
 import { Badge } from "@/components/ui/badge";
 import { User, Transaction, Bet } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getTransactionsByUserId, getBetsByPouleId, getFinancialReport } from "@/lib/data";
+import { getBetsByPouleId, getFinancialReport } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -47,7 +47,12 @@ function FinancialReport() {
             const data = await getFinancialReport(user.id, new Date(startDate), new Date(endDate));
             setReport(data);
         } catch (err: any) {
-            setError(err.message);
+             console.error("Error generating report: ", err);
+            if (err.code === 'failed-precondition') {
+                 setError("A consulta requer um índice do Firestore. Por favor, crie o índice composto (userId, createdAt) na sua coleção 'bets' para continuar.");
+            } else {
+                setError(err.message);
+            }
         } finally {
             setIsLoading(false);
         }

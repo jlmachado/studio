@@ -1,4 +1,5 @@
 
+
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp } from 'firebase/firestore';
@@ -481,15 +482,21 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
  */
 export async function getFinancialReport(userId: string, startDate: Date, endDate: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
     const user = await getUsers([userId]).then(users => users[0]);
-    if (!user || user.role !== 'cambista' || !user.commission) {
+    if (!user || user.role !== 'cambista' || !user.commission === undefined) {
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
     // Adjust end date to include the whole day
     endDate.setHours(23, 59, 59, 999);
     
-    // Fetch all bets for the user without date filtering in the query
-    const betsQuery = query(betsCollection, where("userId", "==", userId));
+    // Fetch all bets for the user within the date range.
+    // This query requires a composite index on (userId, createdAt).
+    const betsQuery = query(
+        betsCollection, 
+        where("userId", "==", userId),
+        where("createdAt", ">=", Timestamp.fromDate(startDate)),
+        where("createdAt", "<=", Timestamp.fromDate(endDate))
+    );
     const querySnapshot = await getDocs(betsQuery);
 
     let totalBets = 0;
@@ -499,22 +506,17 @@ export async function getFinancialReport(userId: string, startDate: Date, endDat
     const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
 
     querySnapshot.forEach(doc => {
-        const bet = doc.data() as Bet & { createdAt: Timestamp };
-        const betDate = bet.createdAt.toDate();
-        
-        // Filter by date range in the code
-        if (betDate >= startDate && betDate <= endDate) {
-            if (bet.status !== 'cancelled') {
-                totalBets += bet.amount;
-            }
-            if (bet.status === 'won') {
-                const multiplier = betTypeMap.get(bet.betType) || 0;
-                totalPrizes += bet.amount * multiplier;
-            }
+        const bet = doc.data() as Bet;
+        if (bet.status !== 'cancelled') {
+            totalBets += bet.amount;
+        }
+        if (bet.status === 'won') {
+            const multiplier = betTypeMap.get(bet.betType) || 0;
+            totalPrizes += bet.amount * multiplier;
         }
     });
 
-    const totalCommission = totalBets * (user.commission / 100);
+    const totalCommission = totalBets * ((user.commission || 0) / 100);
     const balance = totalBets - totalPrizes - totalCommission;
 
     return {
