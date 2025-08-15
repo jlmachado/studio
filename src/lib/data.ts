@@ -1,63 +1,65 @@
 
 import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
-import { updateUserBalance } from './auth';
+import { db } from './firebase';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit } from 'firebase/firestore';
 
-// By moving these to the global scope (or a more persistent store in a real app),
-// they won't be reset on every hot-reload in development.
-declare global {
-  var mockBets: Bet[];
-  var mockResults: Result[];
-  var mockTransactions: Transaction[];
-  var nextBetId: number;
-  var nextTransactionId: number;
-  var dischargeThreshold: number;
-  var homepageCarouselImages: string[];
-  var appLogoUrl: string;
-}
+// Configuration for site settings stored in Firestore
+const SETTINGS_COLLECTION = 'settings';
+const SITE_CONFIG_DOC_ID = 'site_config';
 
-global.mockBets = global.mockBets || [];
-global.mockResults = global.mockResults || [];
-global.mockTransactions = global.mockTransactions || [];
-global.nextBetId = global.nextBetId || 1;
-global.nextTransactionId = global.nextTransactionId || 1;
-global.dischargeThreshold = global.dischargeThreshold || 1000;
-global.homepageCarouselImages = global.homepageCarouselImages || [
-    'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
-];
-global.appLogoUrl = global.appLogoUrl || 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png';
+const settingsDocRef = doc(db, SETTINGS_COLLECTION, SITE_CONFIG_DOC_ID);
 
+const getSiteConfig = async (): Promise<any> => {
+    const docSnap = await getDoc(settingsDocRef);
+    if (docSnap.exists()) {
+        return docSnap.data();
+    }
+    // Default config if nothing is in the database
+    return {
+        dischargeThreshold: 1000,
+        homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
+        appLogoUrl: 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
+    };
+};
 
 export const getLogo = async (): Promise<string> => {
-    return global.appLogoUrl;
-}
+    const config = await getSiteConfig();
+    return config.appLogoUrl;
+};
 
 export const setLogo = async (newUrl: string): Promise<void> => {
-    global.appLogoUrl = newUrl;
-}
+    await setDoc(settingsDocRef, { appLogoUrl: newUrl }, { merge: true });
+};
 
-export const setDischargeThreshold = async (newThreshold: number) => {
-    global.dischargeThreshold = newThreshold;
+export const setDischargeThreshold = async (newThreshold: number): Promise<number> => {
+    await setDoc(settingsDocRef, { dischargeThreshold: newThreshold }, { merge: true });
     return newThreshold;
-}
+};
 
-export const getDischargeThreshold = async () => {
-    return global.dischargeThreshold;
-}
+export const getDischargeThreshold = async (): Promise<number> => {
+    const config = await getSiteConfig();
+    return config.dischargeThreshold;
+};
 
 export const getHomepageImages = async (): Promise<string[]> => {
-    return global.homepageCarouselImages;
-}
+    const config = await getSiteConfig();
+    return config.homepageCarouselImages;
+};
 
 export const addHomepageImage = async (imageUrl: string): Promise<void> => {
-    if (!global.homepageCarouselImages.includes(imageUrl)) {
-        global.homepageCarouselImages.push(imageUrl);
+    const config = await getSiteConfig();
+    const currentImages = config.homepageCarouselImages || [];
+    if (!currentImages.includes(imageUrl)) {
+        await setDoc(settingsDocRef, { homepageCarouselImages: [...currentImages, imageUrl] }, { merge: true });
     }
-}
+};
 
 export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
-    global.homepageCarouselImages = global.homepageCarouselImages.filter(url => url !== imageUrl);
-}
-
+    const config = await getSiteConfig();
+    const currentImages = config.homepageCarouselImages || [];
+    const updatedImages = currentImages.filter((url: string) => url !== imageUrl);
+    await setDoc(settingsDocRef, { homepageCarouselImages: updatedImages }, { merge: true });
+};
 
 export const extractions: Extraction[] = [
   {
@@ -160,20 +162,20 @@ export const betTypes = [
     { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
 ];
 
+const resultsCollection = collection(db, 'results');
+
 export async function addResult(newResult: Omit<Result, 'id'>) {
-    // Check if a result for this contest already exists and replace it
-    const existingIndex = global.mockResults.findIndex(r => r.contestId === newResult.contestId);
-    if (existingIndex !== -1) {
-        global.mockResults[existingIndex] = { ...newResult, id: global.mockResults[existingIndex].id };
-    } else {
-        global.mockResults.push({ ...newResult, id: `result-${Date.now()}` });
-    }
+    const resultDocRef = doc(resultsCollection, newResult.contestId);
+    await setDoc(resultDocRef, newResult);
     // In a real app, you'd also process winning bets here.
 }
 
 export async function getResults(): Promise<Result[]> {
-    return [...global.mockResults];
+    const querySnapshot = await getDocs(resultsCollection);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
 }
+
+const betsCollection = collection(db, 'bets');
 
 export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
     const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -181,67 +183,93 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     
     const currentDischargeThreshold = await getDischargeThreshold();
 
-    betsToSave.forEach(bet => {
+    for (const bet of betsToSave) {
         const betTypeInfo = betTypes.find(bt => bt.label === bet.betType);
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
-        const newBet: Bet = {
+        const newBet: Omit<Bet, 'id'> = {
             ...bet,
-            id: String(global.nextBetId++),
             pouleId: pouleId,
             createdAt: createdAt,
             status: status
         };
-        global.mockBets.push(newBet);
-    });
+        await addDoc(betsCollection, newBet);
+    }
 
     return { pouleId };
 }
 
 export async function cancelBet(betId: string): Promise<Bet | null> {
-    const betIndex = global.mockBets.findIndex(b => b.id === betId);
-    if (betIndex === -1) {
+    const betRef = doc(db, 'bets', betId);
+    const betSnap = await getDoc(betRef);
+    
+    if (!betSnap.exists()) {
         throw new Error("Aposta não encontrada para cancelamento.");
     }
-    
-    const betToCancel = global.mockBets[betIndex];
+
+    const betToCancel = betSnap.data() as Bet;
     
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
     }
-
-    // In mock version, we don't refund if it's 'discharged'
-    if (betToCancel.status !== 'discharged') {
-        // Here you would normally fetch the user and update their balance
-        // For mock, let's assume it happens. In a real scenario:
-        // const user = await getUserById(betToCancel.userId);
-        // await updateUserBalance(user.id, user.balance + betToCancel.amount);
-    }
     
-    betToCancel.status = 'cancelled';
-    global.mockBets[betIndex] = betToCancel;
+    await updateDoc(betRef, { status: 'cancelled' });
     
-    return betToCancel;
+    return { ...betToCancel, id: betId, status: 'cancelled' };
 }
 
 
 export async function getBetsByUserId(userId: string): Promise<Bet[]> {
-    const userBets = global.mockBets.filter(bet => bet.userId === userId);
-    return userBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const q = query(betsCollection, where("userId", "==", userId), orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate() 
+        } as Bet;
+    });
 }
 
 export async function getAllBets(): Promise<Bet[]> {
-    const allBets = [...global.mockBets];
-    return allBets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const q = query(betsCollection, orderBy("createdAt", "desc"), limit(50)); // Limit to last 50 for performance
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate() 
+        } as Bet;
+    });
 }
 
 export async function getDischargedBets(): Promise<Bet[]> {
-    const discharged = global.mockBets.filter(bet => bet.status === 'discharged' || bet.status === 'cancelled');
-    return discharged.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]), orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate() 
+        } as Bet;
+    });
 }
 
+const transactionsCollection = collection(db, 'transactions');
+
 export async function getTransactionsByUserId(userId: string): Promise<Transaction[]> {
-    const userTransactions = global.mockTransactions.filter(txn => txn.userId === userId);
-    return userTransactions.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+    const q = query(transactionsCollection, where("userId", "==", userId), orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate() 
+        } as Transaction;
+    });
 }
