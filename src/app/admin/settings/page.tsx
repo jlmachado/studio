@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,7 @@ const readFileAsDataURL = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
+    reader.onerror = (error) => reject(error);
     reader.readAsDataURL(file);
   });
 };
@@ -27,28 +27,39 @@ export default function SettingsPage() {
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const [isCarouselLoading, setIsCarouselLoading] = useState(true);
   const [isCarouselSaving, setIsCarouselSaving] = useState(false);
+  const carouselInputRef = useRef<HTMLInputElement>(null);
 
   // Logo state
   const [logoUrl, setLogoUrl] = useState('');
   const [newLogoFile, setNewLogoFile] = useState<File | null>(null);
   const [isLogoLoading, setIsLogoLoading] = useState(true);
   const [isLogoSaving, setIsLogoSaving] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function loadData() {
       setIsCarouselLoading(true);
       setIsLogoLoading(true);
-      const [currentImages, currentLogo] = await Promise.all([
-        getHomepageImages(),
-        getLogo()
-      ]);
-      setImages(currentImages);
-      setLogoUrl(currentLogo);
-      setIsCarouselLoading(false);
-      setIsLogoLoading(false);
+      try {
+        const [currentImages, currentLogo] = await Promise.all([
+          getHomepageImages(),
+          getLogo()
+        ]);
+        setImages(currentImages);
+        setLogoUrl(currentLogo);
+      } catch (error) {
+        toast({
+          title: 'Erro ao carregar dados',
+          description: 'Não foi possível buscar as imagens e o logo.',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsCarouselLoading(false);
+        setIsLogoLoading(false);
+      }
     }
     loadData();
-  }, []);
+  }, [toast]);
 
   // Carousel handlers
   const handleCarouselFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,9 +86,6 @@ export default function SettingsPage() {
       setImages(updatedImages);
       setNewImageFile(null);
       
-      const fileInput = document.getElementById('new-image-file') as HTMLInputElement;
-      if (fileInput) fileInput.value = "";
-
       toast({
         title: 'Imagem Adicionada!',
         description: 'A nova imagem foi adicionada ao carrossel.',
@@ -85,22 +93,33 @@ export default function SettingsPage() {
     } catch (error: any) {
         toast({
             title: 'Erro de Leitura de Arquivo',
-            description: error.message || 'Não foi possível ler o arquivo da imagem.',
+            description: error.message || 'Não foi possível ler o arquivo da imagem. Tente novamente.',
             variant: 'destructive',
         });
     } finally {
+        if (carouselInputRef.current) {
+          carouselInputRef.current.value = "";
+        }
         setIsCarouselSaving(false);
     }
   };
 
   const handleRemoveImage = async (imageUrl: string) => {
-    await removeHomepageImage(imageUrl);
-    const updatedImages = await getHomepageImages();
-    setImages(updatedImages);
-    toast({
-      title: 'Imagem Removida!',
-      description: 'A imagem foi removida do carrossel.',
-    });
+    try {
+      await removeHomepageImage(imageUrl);
+      const updatedImages = await getHomepageImages();
+      setImages(updatedImages);
+      toast({
+        title: 'Imagem Removida!',
+        description: 'A imagem foi removida do carrossel.',
+      });
+    } catch (error) {
+       toast({
+        title: 'Erro ao remover imagem',
+        description: 'Não foi possível remover a imagem.',
+        variant: 'destructive',
+      });
+    }
   };
 
   // Logo handlers
@@ -127,9 +146,6 @@ export default function SettingsPage() {
       const updatedLogo = await getLogo();
       setLogoUrl(updatedLogo);
       setNewLogoFile(null);
-      
-      const fileInput = document.getElementById('new-logo-file') as HTMLInputElement;
-      if (fileInput) fileInput.value = "";
 
       toast({
         title: 'Logo Atualizado!',
@@ -138,10 +154,13 @@ export default function SettingsPage() {
     } catch (error: any) {
         toast({
             title: 'Erro ao Salvar Logo',
-            description: error.message || 'Não foi possível salvar o novo logo.',
+            description: error.message || 'Não foi possível salvar o novo logo. Tente novamente.',
             variant: 'destructive',
         });
     } finally {
+        if (logoInputRef.current) {
+            logoInputRef.current.value = "";
+        }
         setIsLogoSaving(false);
     }
   };
@@ -168,7 +187,7 @@ export default function SettingsPage() {
                 <h3 className="font-semibold text-lg">Logo Atual</h3>
                  {isLogoLoading ? (
                   <p>Carregando logo...</p>
-                ) : (
+                ) : logoUrl ? (
                     <div className="p-4 border rounded-md bg-muted max-w-[200px]">
                         <Image
                             src={logoUrl}
@@ -179,6 +198,8 @@ export default function SettingsPage() {
                             priority
                         />
                     </div>
+                ) : (
+                  <p>Nenhum logo definido.</p>
                 )}
             </div>
 
@@ -187,6 +208,7 @@ export default function SettingsPage() {
                 <div className="flex gap-2">
                 <Input
                     id="new-logo-file"
+                    ref={logoInputRef}
                     type="file"
                     accept="image/png, image/jpeg, image/gif, image/svg+xml"
                     onChange={handleLogoFileChange}
@@ -213,6 +235,7 @@ export default function SettingsPage() {
             <div className="flex gap-2">
               <Input
                 id="new-image-file"
+                ref={carouselInputRef}
                 type="file"
                 accept="image/png, image/jpeg, image/gif"
                 onChange={handleCarouselFileChange}
