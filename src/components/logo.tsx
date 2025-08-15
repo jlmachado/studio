@@ -1,12 +1,31 @@
 
+'use client';
+
 import { cn } from "@/lib/utils";
+import { getLogo } from "@/lib/data";
 import Image from 'next/image';
+import { useEffect, useState } from "react";
 
 export function Logo({ className }: { className?: string }) {
+  const [logoUrl, setLogoUrl] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    getLogo().then(url => {
+      setLogoUrl(url);
+      setIsLoading(false);
+    });
+  }, []);
+
+  if (isLoading) {
+    // You can return a placeholder or skeleton here
+    return <div className={cn("w-[160px] h-[40px] bg-muted rounded", className)}></div>;
+  }
+
   return (
     <div className={cn("flex items-center", className)}>
       <Image 
-        src="https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png" 
+        src={logoUrl}
         alt="Bet Loteria Logo"
         width={160} 
         height={40}
