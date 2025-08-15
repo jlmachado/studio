@@ -96,13 +96,13 @@ export async function signup(name: string, email: string, password_input: string
  */
 export async function updateUserBalance(userId: string, newBalance?: number): Promise<Omit<User, 'password'> | null> {
     const userRef = doc(db, "users", userId);
-    const userSnap = await getDoc(userRef);
+    
+    if(newBalance !== undefined) {
+         await updateDoc(userRef, { balance: newBalance });
+    }
 
-    if (userSnap.exists()) {
-        if(newBalance !== undefined) {
-             await updateDoc(userRef, { balance: newBalance });
-        }
-        const updatedUserSnap = await getDoc(userRef);
+    const updatedUserSnap = await getDoc(userRef);
+    if (updatedUserSnap.exists()) {
         return userFromDoc(updatedUserSnap);
     }
     return null;

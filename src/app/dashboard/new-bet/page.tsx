@@ -254,17 +254,9 @@ function NewBetForm() {
     try {
         const { pouleId } = await saveBet(betsToSave);
         
-        let newBalance = user.balance ?? 0;
-        const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
-
-        if(user.role === 'cambista') {
-            const commissionAmount = totalBetAmount * ((user.commission || 0) / 100);
-            newBalance += commissionAmount;
-        } else {
-            newBalance -= totalBetAmount;
-        }
-
-        const updatedUser = await updateUserBalance(user.id, newBalance);
+        // After saving, the user balance is updated within the transaction.
+        // We just need to fetch the latest user state to update the UI.
+        const updatedUser = await updateUserBalance(user.id);
         if (updatedUser) {
             sessionStorage.setItem('user', JSON.stringify(updatedUser));
             setUser(updatedUser);
@@ -342,10 +334,9 @@ function NewBetForm() {
           toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${(currentBalance).toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
           return;
       }
-      handleFinalizeBet(); // For normal users, finalize immediately
-    } else {
-      setShowConfirmDialog(true); // For cambistas, show the dialog
     }
+    // For cambista, balance is not checked here, but within the transaction.
+    setShowConfirmDialog(true);
   };
   
   const numberLinesCount = numbers.length;
@@ -376,7 +367,7 @@ function NewBetForm() {
                     <Wallet className="h-4 w-4" />
                     <AlertTitle>{user.role === 'cambista' ? "Saldo Comissão" : "Seu Saldo Atual"}</AlertTitle>
                     <AlertDescription className="font-bold text-xl text-primary">
-                        {(user.balance ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        {(user.balance ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </AlertDescription>
                 </Alert>
             )}
@@ -516,13 +507,14 @@ function NewBetForm() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowConfirmDialog(false)}
+                         <Button
+                            variant="default"
+                            onClick={() => handleFinalizeBet(false)}
                             disabled={isSubmitting}
                             className='w-full'
                         >
-                            Continuar Apostando
+                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Finalizar e Gerar Poule
                         </Button>
                          <Button
                             onClick={() => handleFinalizeBet(true)}
@@ -532,14 +524,12 @@ function NewBetForm() {
                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
                             Finalizar e Enviar via WhatsApp
                         </Button>
-                        <AlertDialogAction
-                            onClick={() => handleFinalizeBet(false)}
+                         <AlertDialogCancel
                             disabled={isSubmitting}
                             className='w-full'
                         >
-                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Finalizar e Gerar Poule
-                        </AlertDialogAction>
+                            Continuar Apostando
+                        </AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

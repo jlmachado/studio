@@ -93,14 +93,14 @@ function FinancialReport() {
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
                                 <p className="text-sm text-muted-foreground">Total em Prêmios</p>
-                                <p className="text-xl font-bold text-destructive">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                                <p className="text-xl font-bold text-green-500">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
                                 <p className="text-sm text-muted-foreground">Total Comissão (Período)</p>
                                 <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
-                                <p className="text-sm text-muted-foreground">Balanço (Lucro da Banca)</p>
+                                <p className="text-sm text-muted-foreground">Balanço (Apostas - Prêmios)</p>
                                 <p className={cn("text-xl font-bold", report.balance >= 0 ? "text-primary" : "text-destructive")}>
                                     {report.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                 </p>
@@ -246,6 +246,10 @@ export default function HistoryPage() {
                 <PouleChecker />
                 <FinancialReport />
             </>
+        )}
+        
+        {user?.role === 'user' && (
+             <PouleChecker />
         )}
 
     </div>

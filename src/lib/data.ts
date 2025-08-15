@@ -2,7 +2,7 @@
 
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
 import { getUsers, updateUserBalance } from './auth';
 import { generateId } from './utils';
 
@@ -241,43 +241,64 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     }
     const firstBet = betsToSave[0];
     const userRef = doc(db, 'users', firstBet.userId);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-        throw new Error("Usuário não autenticado ou inválido. Aposta não pode ser registrada.");
-    }
-    const user = userSnap.data() as User;
-
+    
     const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
-    
     const currentDischargeThreshold = await getDischargeThreshold();
-    const batch = writeBatch(db);
 
-    for (const bet of betsToSave) {
-        const betTypeInfo = (await getAvailableBetTypes()).find(bt => bt.label === bet.betType);
-        const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
-        const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
-        
-        let commissionAmount;
-        if (user.role === 'cambista' && user.commission) {
-            commissionAmount = bet.amount * (user.commission / 100);
-        }
+    try {
+        await runTransaction(db, async (transaction) => {
+            const userSnap = await transaction.get(userRef);
+            if (!userSnap.exists()) {
+                throw new Error("Usuário não autenticado ou inválido.");
+            }
+            const user = userSnap.data() as User;
+            let totalCommissionForPoule = 0;
+            let totalBetAmountForPoule = 0;
 
-        const newBetDocRef = doc(betsCollection);
-        const newBet: Omit<Bet, 'id'> = {
-            ...bet,
-            pouleId: pouleId,
-            createdAt: createdAt,
-            status: status,
-            ...(commissionAmount !== undefined && { commissionAmount }),
-        };
-        batch.set(newBetDocRef, newBet);
+            for (const bet of betsToSave) {
+                const betTypeInfo = (await getAvailableBetTypes()).find(bt => bt.label === bet.betType);
+                const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
+                const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
+                
+                let commissionAmount;
+                if (user.role === 'cambista' && user.commission) {
+                    commissionAmount = bet.amount * (user.commission / 100);
+                    totalCommissionForPoule += commissionAmount;
+                }
+                
+                totalBetAmountForPoule += bet.amount;
+
+                const newBetDocRef = doc(betsCollection);
+                const newBet: Omit<Bet, 'id'> = {
+                    ...bet,
+                    pouleId: pouleId,
+                    createdAt: createdAt,
+                    status: status,
+                    ...(commissionAmount !== undefined && { commissionAmount }),
+                };
+                transaction.set(newBetDocRef, newBet);
+            }
+
+            // Update user balance in the same transaction
+            let newBalance = user.balance ?? 0;
+            if (user.role === 'cambista') {
+                newBalance += totalCommissionForPoule;
+            } else {
+                 if (newBalance < totalBetAmountForPoule) {
+                    throw new Error("Saldo insuficiente.");
+                }
+                newBalance -= totalBetAmountForPoule;
+            }
+            transaction.update(userRef, { balance: newBalance });
+        });
+
+        return { pouleId };
+
+    } catch (e: any) {
+        console.error("Bet saving transaction failed: ", e);
+        throw e; // Re-throw the error to be caught by the UI
     }
-    
-    await batch.commit();
-
-    return { pouleId };
 }
 
 export async function cancelBet(betId: string, userId: string, betAmount: number, userRole?: User['role'], userCommission?: number): Promise<void> {
@@ -501,13 +522,8 @@ export async function getFinancialReport(userId: string, startDateString: string
 
     const allUserBets = await getBetsByUserId(userId);
     
-    const [startYear, startMonth, startDay] = startDateString.split('-').map(Number);
-    const start = new Date(startYear, startMonth - 1, startDay);
-    start.setHours(0, 0, 0, 0);
-
-    const [endYear, endMonth, endDay] = endDateString.split('-').map(Number);
-    const end = new Date(endYear, endMonth - 1, endDay);
-    end.setHours(23, 59, 59, 999);
+    const start = new Date(startDateString + "T00:00:00");
+    const end = new Date(endDateString + "T23:59:59");
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
@@ -520,13 +536,13 @@ export async function getFinancialReport(userId: string, startDateString: string
     
     betsInPeriod.forEach(bet => {
         totalBets += bet.amount;
-        if (bet.status === 'won') {
-            totalPrizes += bet.prize || 0;
+        if (bet.status === 'won' && bet.prize) {
+            totalPrizes += bet.prize;
         }
         totalCommissionInPeriod += bet.commissionAmount || 0;
     });
 
-    const balance = totalBets - totalPrizes - totalCommissionInPeriod;
+    const balance = totalBets - totalPrizes;
 
     return {
         totalBets,
@@ -552,4 +568,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
