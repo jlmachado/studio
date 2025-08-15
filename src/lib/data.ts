@@ -271,7 +271,7 @@ export async function getBetsByUserId(userId: string): Promise<Bet[]> {
 }
 
 export async function getAllBets(): Promise<Bet[]> {
-    const q = query(betsCollection, orderBy("createdAt", "desc"), limit(50)); // Limit to last 50 for performance
+    const q = query(betsCollection, orderBy("createdAt", "desc"), limit(5)); // Limit to last 5 for performance
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
         const data = doc.data();

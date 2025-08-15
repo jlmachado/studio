@@ -51,7 +51,7 @@ export default function AdminPage() {
         stats: true,
         bets: true,
     });
-    const [allBets, setAllBets] = useState<Bet[]>([]);
+    const [latestBets, setLatestBets] = useState<Bet[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [dischargeThreshold, setDischargeThreshold] = useState(0);
     const [dischargedBets, setDischargedBets] = useState<Bet[]>([]);
@@ -70,12 +70,14 @@ export default function AdminPage() {
             setAllUsers(users.filter(u => u.role !== 'discharge'));
             setDischargeThreshold(threshold);
             setDischargedBets(discharged);
-            setUserMap(new Map(users.map(u => [u.id, u])));
+            
+            const userMapInstance = new Map(users.map(u => [u.id, u]));
+            setUserMap(userMapInstance);
             setIsLoading(prev => ({ ...prev, stats: false }));
 
             // Fetch bets data separately
             const bets = await getAllBets();
-            setAllBets(bets);
+            setLatestBets(bets);
             setIsLoading(prev => ({ ...prev, bets: false }));
 
          } catch (error) {
@@ -207,7 +209,7 @@ export default function AdminPage() {
              <div className="flex justify-center items-center py-8">
                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
              </div>
-           ) : allBets.length > 0 ? (
+           ) : latestBets.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -218,7 +220,7 @@ export default function AdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {allBets.slice(0, 5).map((bet) => {
+                {latestBets.map((bet) => {
                     const betUser = userMap.get(bet.userId);
                     return (
                         <TableRow key={bet.id}>
