@@ -13,12 +13,15 @@ export function Logo({ className }: { className?: string }) {
 
   useEffect(() => {
     getLogo().then(url => {
-      setLogoUrl(url);
-      setIsLoading(false);
+      if (url) {
+        setLogoUrl(url);
+      }
     }).catch(err => {
       console.error("Failed to load logo:", err);
+      // It's okay if it fails, we'll fall back to text.
+    }).finally(() => {
       setIsLoading(false);
-    })
+    });
   }, []);
 
   if (isLoading) {

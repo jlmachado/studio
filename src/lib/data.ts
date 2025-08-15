@@ -18,21 +18,22 @@ const getSiteConfig = async (): Promise<any> => {
         return siteConfigCache;
     }
 
-    const docSnap = await getDoc(settingsDocRef);
-    if (docSnap.exists()) {
-        siteConfigCache = docSnap.data();
-        return siteConfigCache;
+    try {
+        const docSnap = await getDoc(settingsDocRef);
+        if (docSnap.exists()) {
+            siteConfigCache = docSnap.data();
+            return siteConfigCache;
+        }
+    } catch (error) {
+        console.error("Error fetching site config:", error);
     }
     
-    // Default config if nothing is in the database, also writes it back.
-    const defaultConfig = {
+    // Default config if nothing is in the database or there was an error
+    return {
         dischargeThreshold: 1000,
         homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
-        appLogoUrl: 'https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'
+        appLogoUrl: null 
     };
-    await setDoc(settingsDocRef, defaultConfig);
-    siteConfigCache = defaultConfig;
-    return siteConfigCache;
 };
 
 // Function to invalidate the cache when settings are updated
@@ -41,7 +42,7 @@ const invalidateSiteConfigCache = () => {
 };
 
 
-export const getLogo = async (): Promise<string> => {
+export const getLogo = async (): Promise<string | null> => {
     const config = await getSiteConfig();
     return config.appLogoUrl;
 };
