@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2, Trash2 } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2, Trash2, Award, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getBetsByUserId, cancelBet } from "@/lib/data";
@@ -15,9 +15,11 @@ import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { updateUserBalance } from "@/lib/auth";
 
+type BetWithPrize = Bet & { prize?: number };
+
 export default function MyBetsPage() {
   const [user, setUser] = useState<User | null>(null);
-  const [bets, setBets] = useState<Bet[]>([]);
+  const [bets, setBets] = useState<BetWithPrize[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
@@ -47,6 +49,10 @@ export default function MyBetsPage() {
   
     const getStatusBadge = (status: Bet['status']) => {
       switch (status) {
+        case 'won':
+          return <Badge className="bg-green-500 text-white flex items-center gap-1 w-fit"><Award className="h-3 w-3"/><span>Premiada</span></Badge>
+        case 'lost':
+           return <Badge variant={"destructive"} className="flex items-center gap-1 w-fit"><XCircle className="h-3 w-3"/><span>Não Premiada</span></Badge>
         case 'cancelled':
           return <Badge variant={"destructive"} className="flex items-center gap-1 w-fit"><Ban className="h-3 w-3"/><span>Cancelada</span></Badge>
         case 'discharged':
@@ -152,6 +158,7 @@ Boa Sorte!
                   <TableHead>Aposta</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="text-right">Prêmio</TableHead>
                    {(user?.role === 'admin' || user?.role === 'cambista') && (
                         <TableHead className="text-center">Ações</TableHead>
                    )}
@@ -164,7 +171,7 @@ Boa Sorte!
                     const canBeCancelled = (user?.role === 'admin' || user?.role === 'cambista') && bet.status === 'active';
                     
                     return (
-                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground")}>
+                        <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", bet.status === 'discharged' && "text-muted-foreground", bet.status === 'won' && 'bg-primary/10')}>
                             <TableCell className="font-mono text-xs">
                                 <Badge variant={isCancelled ? "secondary" : "outline"}>{bet.pouleId}</Badge>
                             </TableCell>
@@ -202,6 +209,9 @@ Boa Sorte!
                                     <CircleDollarSign className="h-4 w-4" />
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                                 </div>
+                            </TableCell>
+                            <TableCell className="text-right font-bold text-primary font-mono">
+                                {bet.prize && bet.prize > 0 ? bet.prize.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '-'}
                             </TableCell>
                             {(user?.role === 'admin' || user?.role === 'cambista') && (
                                 <TableCell className="text-center">

@@ -305,21 +305,30 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
     await updateDoc(userRef, { balance: newBalance });
 }
 
-export async function getBetsByUserId(userId: string): Promise<Bet[]> {
+export async function getBetsByUserId(userId: string): Promise<(Bet & { prize?: number })[]> {
     const q = query(betsCollection, where("userId", "==", userId));
-
     const querySnapshot = await getDocs(q);
+
+    const allBetTypes = await getAvailableBetTypes();
+    const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
+
     const bets = querySnapshot.docs.map(doc => {
-        const data = doc.data();
+        const data = doc.data() as Omit<Bet, 'id'>;
+        let prize = 0;
+        if (data.status === 'won') {
+            const multiplier = betTypeMap.get(data.betType) || 0;
+            prize = data.amount * multiplier;
+        }
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate() 
-        } as Bet;
+            createdAt: (data.createdAt as Timestamp).toDate(),
+            prize: prize > 0 ? prize : undefined,
+        } as Bet & { prize?: number };
     });
 
     // Sort in code to avoid composite index
-    return bets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 export async function getBetsByPouleId(pouleId: string): Promise<{ bets: (Bet & { prize?: number })[], totalPrize: number }> {
@@ -345,7 +354,7 @@ export async function getBetsByPouleId(pouleId: string): Promise<{ bets: (Bet & 
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate(),
+            createdAt: (data.createdAt as Timestamp).toDate(),
             prize 
         };
     });
@@ -361,7 +370,7 @@ export async function getAllBets(count: number = 5): Promise<Bet[]> {
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate() 
+            createdAt: (data.createdAt as Timestamp).toDate()
         } as Bet;
     });
 }
@@ -379,9 +388,9 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate() 
+            createdAt: (data.createdAt as Timestamp).toDate()
         } as Bet;
-    }).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()); // Sort manually after fetching
+    }).sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime()); // Sort manually after fetching
     
     return { bets, totalAmount };
 }
@@ -394,11 +403,11 @@ export async function getWonBets(): Promise<Bet[]> {
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate() 
+            createdAt: (data.createdAt as Timestamp).toDate()
         } as Bet;
     });
     // Sort in code to avoid composite index
-    return bets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
 }
 
 /**
@@ -486,37 +495,33 @@ export async function getFinancialReport(userId: string, startDateInput: Date, e
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
-    // Set time to the beginning of the day for startDate and end of the day for endDate
-    const startDate = new Date(startDateInput);
-    startDate.setHours(0, 0, 0, 0);
-
-    const endDate = new Date(endDateInput);
-    endDate.setHours(23, 59, 59, 999);
-    
     const allUserBets = await getBetsByUserId(userId);
 
     const betsInPeriod = allUserBets.filter(bet => {
-        const betDate = bet.createdAt as Date; // getBetsByUserId already converts it to Date
-        return betDate >= startDate && betDate <= endDate;
+        const betDate = bet.createdAt as Date; 
+        
+        const start = new Date(startDateInput);
+        start.setHours(0, 0, 0, 0);
+
+        const end = new Date(endDateInput);
+        end.setHours(23, 59, 59, 999);
+
+        return betDate >= start && betDate <= end;
     });
 
     let totalBets = 0;
     let totalPrizes = 0;
     
-    const allBetTypes = await getAvailableBetTypes();
-    const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
-
     betsInPeriod.forEach(bet => {
         if (bet.status !== 'cancelled') {
             totalBets += bet.amount;
             if (bet.status === 'won') {
-                const multiplier = betTypeMap.get(bet.betType) || 0;
-                totalPrizes += bet.amount * multiplier;
+                totalPrizes += bet.prize || 0;
             }
         }
     });
 
-    const totalCommission = totalBets * ((user.commission || 0) / 100);
+    const totalCommission = user.balance; // Using current commission balance as requested
     const balance = totalBets - totalPrizes - totalCommission;
 
     return {
@@ -539,7 +544,7 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         return { 
             id: doc.id, 
             ...data, 
-            createdAt: data.createdAt.toDate() 
+            createdAt: (data.createdAt as Timestamp).toDate()
         } as Transaction;
     });
 }
