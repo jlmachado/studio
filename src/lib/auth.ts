@@ -1,19 +1,22 @@
 
 import { User } from './types';
 import { db } from './firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit, documentId, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit, documentId, getCountFromServer, deleteDoc } from 'firebase/firestore';
 
 const usersCollection = collection(db, 'users');
 
 const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<User, 'password'> => {
     const data = doc.data();
+    const balance = data.balance ?? 0;
+    const commission = data.commission ?? 0;
+
     return {
         id: doc.id,
         name: data.name,
         email: data.email,
         role: data.role,
-        balance: data.balance,
-        commission: data.commission,
+        balance: typeof balance === 'string' ? parseFloat(balance) : balance,
+        commission: typeof commission === 'string' ? parseFloat(commission) : commission,
     };
 };
 
@@ -113,7 +116,20 @@ export async function getUsers(ids?: string[]): Promise<User[]> {
         // Fetch specific users by their IDs
         // Firestore 'in' queries are limited to 30 items.
         // For larger arrays, you'd need to batch the requests.
-        q = query(usersCollection, where(documentId(), 'in', ids.slice(0, 30)));
+        const idBatches: string[][] = [];
+        for (let i = 0; i < ids.length; i += 30) {
+            idBatches.push(ids.slice(i, i + 30));
+        }
+
+        const userPromises = idBatches.map(batch => {
+            const batchQuery = query(usersCollection, where(documentId(), 'in', batch));
+            return getDocs(batchQuery);
+        });
+
+        const userSnapshots = await Promise.all(userPromises);
+        const users = userSnapshots.flatMap(snapshot => snapshot.docs.map(d => userFromDoc(d) as User));
+        return users;
+
     } else {
         // Fetch all users (can be slow, use with caution in production)
         q = query(usersCollection);
@@ -172,7 +188,7 @@ export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'pa
     const updateData: any = { ...data };
 
     if (data.role !== 'cambista') {
-        updateData.commission = null; // or delete it
+        updateData.commission = null;
     }
 
     await updateDoc(userRef, updateData);
@@ -184,4 +200,11 @@ export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'pa
     return null;
 }
 
-    
+/**
+ * Deletes a user from Firestore.
+ * @param userId The ID of the user to delete.
+ */
+export async function deleteUser(userId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    await deleteDoc(userRef);
+}

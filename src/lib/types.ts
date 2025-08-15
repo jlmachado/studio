@@ -7,10 +7,17 @@ export type Contest = {
   name: string;
 };
 
-export type Extraction = {
+export type BetType = {
+  value: string;
+  label: string;
+  multiplier: number;
+}
+
+export type Lottery = {
   id: string;
   name: string;
   contests: Contest[];
+  betTypes: BetType[];
 };
 
 export type AnimalGroup = {
@@ -18,18 +25,6 @@ export type AnimalGroup = {
   animal: string;
   numbers: string[];
 };
-
-export type BetType = 
-  | 'milhar'
-  | 'milhar_e_centena'
-  | 'centena'
-  | 'dezena'
-  | 'grupo'
-  | 'terno_de_grupo'
-  | 'duque_de_grupo'
-  | 'passe_vai_vem'
-  | 'duque_de_dezena'
-  | 'terno_de_dezena';
 
 export type User = {
   id: string;
@@ -50,7 +45,7 @@ export type Prize = {
 
 export type Result = {
   id?: string; // Firestore document ID
-  extractionId: string;
+  lotteryId: string;
   contestId: string;
   prizes: Prize[];
 };
@@ -59,8 +54,8 @@ export type Bet = {
     id: string; // Unique bet identifier
     pouleId: string; // Groups multiple bets together
     userId: string;
-    extractionId: string;
-    extractionName: string;
+    lotteryId: string;
+    lotteryName: string;
     contestId: string;
     contestName: string;
     contestTime: string;
@@ -75,7 +70,7 @@ export type Bet = {
 export type Transaction = {
     id: string;
     userId: string;
-    type: 'deposit' | 'withdrawal' | 'bet_placed' | 'prize_won' | 'discharge_payment';
+    type: 'deposit' | 'withdrawal' | 'bet_placed' | 'prize_won' | 'discharge_payment' | 'bet_cancelled_refund';
     description: string;
     amount: number;
     createdAt: Date | Timestamp;

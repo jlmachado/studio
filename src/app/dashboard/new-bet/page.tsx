@@ -8,10 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { betTypes, saveBet, getExtractions } from '@/lib/data';
+import { getAvailableBetTypes, saveBet, getLotteries } from '@/lib/data';
 import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { User, Bet, Contest, Extraction } from '@/lib/types';
+import { User, Bet, Contest, Lottery, BetType } from '@/lib/types';
 import { updateUserBalance } from '@/lib/auth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,10 +41,11 @@ function NewBetForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
-  const [extractions, setExtractions] = useState<Extraction[]>([]);
+  const [lotteries, setLotteries] = useState<Lottery[]>([]);
+  const [betTypes, setBetTypes] = useState<BetType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [selectedContests, setSelectedContests] = useState<Map<string, {extractionName: string, contest: Contest}>>(new Map());
+  const [selectedContests, setSelectedContests] = useState<Map<string, {lotteryName: string, contest: Contest}>>(new Map());
   const [betType, setBetType] = useState('');
   const [prizeRange, setPrizeRange] = useState('');
   
@@ -63,19 +64,23 @@ function NewBetForm() {
     }
     async function fetchData() {
         setIsLoading(true);
-        const fetchedExtractions = await getExtractions();
-        setExtractions(fetchedExtractions);
+        const [fetchedLotteries, fetchedBetTypes] = await Promise.all([
+            getLotteries(),
+            getAvailableBetTypes()
+        ]);
+        setLotteries(fetchedLotteries);
+        setBetTypes(fetchedBetTypes);
         setIsLoading(false);
     }
     fetchData();
   }, [router]);
 
-  const handleContestSelection = (checked: boolean, extractionId: string, extractionName: string, contest: Contest) => {
+  const handleContestSelection = (checked: boolean, lotteryId: string, lotteryName: string, contest: Contest) => {
     const newSelection = new Map(selectedContests);
-    const contestKey = `${extractionId}-${contest.id}`;
+    const contestKey = `${lotteryId}-${contest.id}`;
 
     if (checked) {
-        newSelection.set(contestKey, { extractionName, contest });
+        newSelection.set(contestKey, { lotteryName, contest });
     } else {
         newSelection.delete(contestKey);
     }
@@ -114,7 +119,7 @@ function NewBetForm() {
             case 'terno_de_dezena': return checkDezenas(3);
             default: return false;
         }
-    }, []);
+    }, [betTypes]);
 
     const addNumberChip = useCallback((numberValue: string) => {
         const sanitizedValue = numberValue.trim().replace(/[\s,]+/g, ' ');
@@ -131,7 +136,7 @@ function NewBetForm() {
                 variant: "destructive"
             });
         }
-    }, [betType, numbers, validateSingleBetNumber, toast]);
+    }, [betType, numbers, validateSingleBetNumber, toast, betTypes]);
     
     
     const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -221,11 +226,11 @@ function NewBetForm() {
         const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
 
         numbers.forEach(numberLine => {
-            selectedContests.forEach(({ extractionName, contest }) => {
+            selectedContests.forEach(({ lotteryName, contest }) => {
                 const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
                     userId: user.id,
-                    extractionId: contest.id.split('-')[1], // a bit hacky, assumes format
-                    extractionName: extractionName,
+                    lotteryId: contest.id.split('-')[1], // a bit hacky, assumes format
+                    lotteryName: lotteryName,
                     contestId: contest.id,
                     contestName: contest.name,
                     contestTime: contest.time,
@@ -305,19 +310,19 @@ function NewBetForm() {
                      </div>
                   ) : (
                     <Accordion type="multiple" className="w-full">
-                          {extractions.map(extraction => (
-                              <AccordionItem value={extraction.id} key={extraction.id}>
-                                  <AccordionTrigger className="font-semibold text-base">{extraction.name}</AccordionTrigger>
+                          {lotteries.map(lottery => (
+                              <AccordionItem value={lottery.id} key={lottery.id}>
+                                  <AccordionTrigger className="font-semibold text-base">{lottery.name}</AccordionTrigger>
                                   <AccordionContent>
                                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-2">
-                                      {extraction.contests.map(contest => {
-                                          const contestKey = `${extraction.id}-${contest.id}`;
+                                      {lottery.contests.map(contest => {
+                                          const contestKey = `${lottery.id}-${contest.id}`;
                                           const isDisabled = hasTimePassed(contest.time);
                                           return (
                                               <div key={contestKey} className={cn("flex items-center space-x-2", isDisabled && "text-muted-foreground cursor-not-allowed")}>
                                                   <Checkbox 
                                                       id={contestKey}
-                                                      onCheckedChange={(checked) => handleContestSelection(Boolean(checked), extraction.id, extraction.name, contest)}
+                                                      onCheckedChange={(checked) => handleContestSelection(Boolean(checked), lottery.id, lottery.name, contest)}
                                                       disabled={isDisabled}
                                                   />
                                                   <label

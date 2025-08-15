@@ -8,7 +8,7 @@ import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, AlertTriangl
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getDischargedBets, cancelBet } from "@/lib/data";
-import { getUsers } from "@/lib/auth";
+import { getUsers, updateUserBalance } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,12 +49,26 @@ export default function DischargedBetsPage() {
     refreshData();
   }, []);
 
-  const handleCancelBet = async (betId: string) => {
+  const handleCancelBet = async (bet: Bet) => {
      try {
-            await cancelBet(betId);
+            const betUser = userMap.get(bet.userId);
+            if (!betUser) {
+                throw new Error("Usuário da aposta não encontrado.");
+            }
+
+            await cancelBet(bet.id, bet.userId, bet.amount);
+
+            // Optimistically update the user map to reflect new balance
+            const newUser = await updateUserBalance(bet.userId, betUser.balance + bet.amount);
+            if(newUser) {
+                const newMap = new Map(userMap);
+                newMap.set(bet.userId, newUser as User);
+                setUserMap(newMap);
+            }
+
             toast({
                 title: "Aposta Cancelada!",
-                description: `A aposta ${betId} foi cancelada com sucesso.`,
+                description: `A aposta ${bet.id} foi cancelada e o valor estornado ao usuário.`,
                 variant: "default",
             });
             refreshData(); 
@@ -84,7 +98,7 @@ export default function DischargedBetsPage() {
             <span>Apostas de Alto Risco</span>
           </CardTitle>
           <CardDescription>
-            Estas são as apostas cujo prêmio potencial excede o limite da banca e foram movidas para a descarga.
+            Estas são as apostas cujo prêmio potencial excede o limite da banca e foram movidas para a descarga. Ao cancelar, o valor é estornado para o usuário.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,7 +148,7 @@ export default function DischargedBetsPage() {
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.extractionName} - {bet.contestName}</span>
+                                    <span className="font-semibold">{bet.lotteryName} - {bet.contestName}</span>
                                     <span className="text-sm flex items-center gap-1">
                                         <Clock className="h-3 w-3"/>
                                         {bet.contestTime}
@@ -173,13 +187,13 @@ export default function DischargedBetsPage() {
                                     <AlertDialogHeader>
                                       <AlertDialogTitle>Confirmar Cancelamento</AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        Tem certeza que deseja cancelar esta aposta de descarga? O valor NÃO será estornado ao usuário.
+                                        Tem certeza que deseja cancelar esta aposta? O valor de {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} será estornado ao saldo do usuário.
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                       <AlertDialogCancel>Voltar</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleCancelBet(bet.id)}>
-                                        Confirmar
+                                      <AlertDialogAction onClick={() => handleCancelBet(bet)}>
+                                        Confirmar Cancelamento
                                       </AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
@@ -200,5 +214,3 @@ export default function DischargedBetsPage() {
     </div>
   );
 }
-
-    

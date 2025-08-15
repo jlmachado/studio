@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { animalGroups, getResults, getHomepageImages, getExtractions } from '@/lib/data';
+import { animalGroups, getResults, getHomepageImages, getLotteries } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState, useRef } from 'react';
-import { Result, Extraction } from '@/lib/types';
+import { Result, Lottery } from '@/lib/types';
 import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
@@ -20,7 +20,7 @@ import Autoplay from "embla-carousel-autoplay"
 export default function HomePage() {
     const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
-    const [extractions, setExtractions] = useState<Extraction[]>([]);
+    const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [carouselImages, setCarouselImages] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const plugin = useRef(Autoplay({ delay: 4000, stopOnInteraction: true }));
@@ -33,14 +33,14 @@ export default function HomePage() {
         async function fetchData() {
             setIsLoading(true);
             try {
-                const [fetchedResults, fetchedImages, fetchedExtractions] = await Promise.all([
+                const [fetchedResults, fetchedImages, fetchedLotteries] = await Promise.all([
                     getResults(),
                     getHomepageImages(),
-                    getExtractions()
+                    getLotteries()
                 ]);
                 setResults(fetchedResults);
                 setCarouselImages(fetchedImages);
-                setExtractions(fetchedExtractions);
+                setLotteries(fetchedLotteries);
             } catch (error) {
                 console.error("Error fetching homepage data:", error);
             } finally {
@@ -143,17 +143,17 @@ export default function HomePage() {
                      <div className="flex justify-center items-center py-16">
                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
                      </div>
-                ) : extractions.length > 0 ? (
-                    <Tabs defaultValue={extractions[0].id} className="w-full">
+                ) : lotteries.length > 0 ? (
+                    <Tabs defaultValue={lotteries[0].id} className="w-full">
                         <TabsList className="grid w-full grid-cols-3">
-                            {extractions.map((extraction) => (
-                                <TabsTrigger key={extraction.id} value={extraction.id}>{extraction.name}</TabsTrigger>
+                            {lotteries.map((lottery) => (
+                                <TabsTrigger key={lottery.id} value={lottery.id}>{lottery.name}</TabsTrigger>
                             ))}
                         </TabsList>
-                        {extractions.map((extraction) => (
-                            <TabsContent key={extraction.id} value={extraction.id}>
+                        {lotteries.map((lottery) => (
+                            <TabsContent key={lottery.id} value={lottery.id}>
                                 <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                                    {extraction.contests.map((contest) => {
+                                    {lottery.contests.map((contest) => {
                                         const result = results.find(r => r.contestId === contest.id);
                                         return (
                                             <Card key={contest.id} className="flex flex-col">

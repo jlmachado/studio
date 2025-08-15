@@ -241,7 +241,7 @@ export default function AdminPage() {
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.extractionName}</span>
+                                    <span className="font-semibold">{bet.lotteryName}</span>
                                     <span className="text-sm">{bet.contestName} ({bet.contestTime})</span>
                                 </div>
                             </TableCell>
@@ -269,5 +269,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    

@@ -7,22 +7,56 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User } from '@/lib/types';
-import { getUsers } from '@/lib/auth';
-import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck } from 'lucide-react';
+import { getUsers, deleteUser } from '@/lib/auth';
+import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { useToast } from '@/hooks/use-toast';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchAndSetUsers = async () => {
+      setIsLoading(true);
+      const allUsers = await getUsers();
+      setUsers(allUsers.filter(user => user.role !== 'discharge'));
+      setIsLoading(false);
+  }
 
   useEffect(() => {
-    async function fetchUsers() {
-      const allUsers = await getUsers();
-      // Filter out the 'discharge' role to match the dashboard count
-      setUsers(allUsers.filter(user => user.role !== 'discharge'));
-    }
-    fetchUsers();
+    fetchAndSetUsers();
   }, []);
+
+  const handleDelete = async (userId: string, userName: string) => {
+    try {
+        await deleteUser(userId);
+        toast({
+            title: "Usuário Excluído",
+            description: `O usuário ${userName} foi removido com sucesso.`
+        });
+        fetchAndSetUsers(); // Refresh list
+    } catch(error) {
+        console.error(error);
+        toast({
+            title: "Erro ao Excluir",
+            description: (error as Error).message,
+            variant: "destructive"
+        })
+    }
+  }
 
   const getRoleBadge = (role: User['role']) => {
     switch (role) {
@@ -61,57 +95,81 @@ export default function UsersPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Função</TableHead>
-                <TableHead>Saldo</TableHead>
-                <TableHead>Comissão</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-semibold">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>{getRoleBadge(user.role)}</TableCell>
-                  <TableCell>
-                    <div className={cn("flex items-center gap-1 font-mono", user.balance > 0 ? "text-primary" : "text-muted-foreground")}>
-                        <Wallet className="h-3 w-3"/>
-                        <span>{user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {user.role === 'cambista' ? (
-                       <div className="flex items-center gap-1 font-mono text-blue-400">
-                         <Percent className="h-3 w-3"/>
-                         <span>{user.commission?.toFixed(2)}%</span>
-                       </div>
-                    ) : (
-                        <span className='text-muted-foreground'>N/A</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex gap-2 justify-end">
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={`/admin/create-user?id=${user.id}`}>
-                          <Edit className="mr-2 h-3 w-3" />
-                          Editar
-                        </Link>
-                      </Button>
-                      <Button variant="destructive" size="sm">
-                        <Trash2 className="mr-2 h-3 w-3" />
-                        Excluir
-                      </Button>
-                    </div>
-                  </TableCell>
+          {isLoading ? (
+             <div className="flex justify-center items-center py-8">
+                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             </div>
+          ): (
+            <Table>
+                <TableHeader>
+                <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Função</TableHead>
+                    <TableHead>Saldo</TableHead>
+                    <TableHead>Comissão</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                {users.map((user) => (
+                    <TableRow key={user.id}>
+                    <TableCell className="font-semibold">{user.name}</TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>{getRoleBadge(user.role)}</TableCell>
+                    <TableCell>
+                        <div className={cn("flex items-center gap-1 font-mono", user.balance > 0 ? "text-primary" : "text-muted-foreground")}>
+                            <Wallet className="h-3 w-3"/>
+                            <span>{user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                        </div>
+                    </TableCell>
+                    <TableCell>
+                        {user.role === 'cambista' ? (
+                        <div className="flex items-center gap-1 font-mono text-blue-400">
+                            <Percent className="h-3 w-3"/>
+                            <span>{user.commission?.toFixed(2)}%</span>
+                        </div>
+                        ) : (
+                            <span className='text-muted-foreground'>N/A</span>
+                        )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                        <div className="flex gap-2 justify-end">
+                        <Button asChild variant="outline" size="sm">
+                            <Link href={`/admin/create-user?id=${user.id}`}>
+                            <Edit className="mr-2 h-3 w-3" />
+                            Editar
+                            </Link>
+                        </Button>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                 <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-3 w-3" />
+                                    Excluir
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Tem certeza que deseja excluir o usuário "{user.name}"? Esta ação não pode ser desfeita e removerá permanentemente o usuário. O saldo NÃO será estornado.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDelete(user.id, user.name)}>
+                                    Confirmar Exclusão
+                                </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                        </div>
+                    </TableCell>
+                    </TableRow>
+                ))}
+                </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

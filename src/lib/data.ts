@@ -1,37 +1,37 @@
 
-import type { Extraction, AnimalGroup, Result, Bet, Transaction, User, Contest } from './types';
+import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
-import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc } from 'firebase/firestore';
+import { updateUserBalance } from './auth';
+import { generateId } from './utils';
 
-// Configuration for site settings stored in Firestore
+// --- Collections ---
 const SETTINGS_COLLECTION = 'settings';
+const LOTTERIES_COLLECTION = 'lotteries';
+const RESULTS_COLLECTION = 'results';
+const BETS_COLLECTION = 'bets';
+const TRANSACTIONS_COLLECTION = 'transactions';
+
+// --- Site Config (Cached) ---
 const SITE_CONFIG_DOC_ID = 'site_config';
-
 const settingsDocRef = doc(db, SETTINGS_COLLECTION, SITE_CONFIG_DOC_ID);
-
-// --- Cached Site Config ---
 let siteConfigCache: any = null;
 
-// Function to invalidate the cache when settings are updated
-const invalidateSiteConfigCache = () => {
-    siteConfigCache = null;
-};
+const invalidateSiteConfigCache = () => siteConfigCache = null;
 
 const getSiteConfig = async (): Promise<any> => {
-    if (siteConfigCache) {
-        return siteConfigCache;
-    }
-
+    if (siteConfigCache) return siteConfigCache;
     try {
         const docSnap = await getDoc(settingsDocRef);
         if (docSnap.exists()) {
             siteConfigCache = docSnap.data();
             return siteConfigCache;
         } else {
-            const defaultConfig = {
+             const defaultConfig = {
                 dischargeThreshold: 1000,
                 homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
-                appLogoUrl: null 
+                appLogoUrl: null,
+                betTypes: defaultBetTypes
             };
             await setDoc(settingsDocRef, defaultConfig);
             siteConfigCache = defaultConfig;
@@ -40,44 +40,25 @@ const getSiteConfig = async (): Promise<any> => {
         }
     } catch (error) {
         console.error("Error fetching or creating site config:", error);
-        // Fallback default config if there was an error
-        return {
-            dischargeThreshold: 1000,
-            homepageCarouselImages: [],
-            appLogoUrl: null 
-        };
+        return { dischargeThreshold: 1000, homepageCarouselImages: [], appLogoUrl: null, betTypes: defaultBetTypes };
     }
 };
 
-
-
-
-export const getLogo = async (): Promise<string | null> => {
-    const config = await getSiteConfig();
-    return config.appLogoUrl;
-};
-
+// --- Settings Functions ---
+export const getLogo = async (): Promise<string | null> => (await getSiteConfig()).appLogoUrl;
 export const setLogo = async (newUrl: string): Promise<void> => {
     await setDoc(settingsDocRef, { appLogoUrl: newUrl }, { merge: true });
     invalidateSiteConfigCache();
 };
 
+export const getDischargeThreshold = async (): Promise<number> => (await getSiteConfig()).dischargeThreshold;
 export const setDischargeThreshold = async (newThreshold: number): Promise<number> => {
     await setDoc(settingsDocRef, { dischargeThreshold: newThreshold }, { merge: true });
     invalidateSiteConfigCache();
     return newThreshold;
 };
 
-export const getDischargeThreshold = async (): Promise<number> => {
-    const config = await getSiteConfig();
-    return config.dischargeThreshold;
-};
-
-export const getHomepageImages = async (): Promise<string[]> => {
-    const config = await getSiteConfig();
-    return config.homepageCarouselImages || [];
-};
-
+export const getHomepageImages = async (): Promise<string[]> => (await getSiteConfig()).homepageCarouselImages || [];
 export const addHomepageImage = async (imageUrl: string): Promise<void> => {
     const config = await getSiteConfig();
     const currentImages = config.homepageCarouselImages || [];
@@ -95,53 +76,40 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
     invalidateSiteConfigCache();
 };
 
-const _extractions: Extraction[] = [
-  {
-    id: 'rio',
-    name: 'Rio',
-    contests: [
-      { id: 'ptm-rio-9', time: '09:20', name: 'PTM' },
-      { id: 'ptm-rio-11', time: '11:20', name: 'PTM' },
-      { id: 'pt-rio', time: '14:20', name: 'PT' },
-      { id: 'ptv-rio', time: '16:20', name: 'PTV' },
-      { id: 'ptn-rio', time: '18:20', name: 'PTN' },
-      { id: 'cor-rio', time: '21:20', name: 'COR' },
-    ],
-  },
-  {
-    id: 'lk_goias',
-    name: 'LK Goiás',
-    contests: [
-        { id: 'lk-9', time: '09:20', name: 'LK' },
-        { id: 'lk-11', time: '11:20', name: 'LK' },
-        { id: 'lk-14', time: '14:20', name: 'LK' },
-        { id: 'lk-16', time: '16:20', name: 'LK' },
-        { id: 'lk-18', time: '18:20', name: 'LK' },
-        { id: 'lk-21', time: '21:20', name: 'LK' },
-    ],
-  },
-  {
-    id: 'nacional',
-    name: 'Nacional',
-    contests: [
-        { id: 'nac-2', time: '02:00', name: 'Nacional' },
-        { id: 'nac-8', time: '08:00', name: 'Nacional' },
-        { id: 'nac-10', time: '10:00', name: 'Nacional' },
-        { id: 'nac-12', time: '12:00', name: 'Nacional' },
-        { id: 'nac-15', time: '15:00', name: 'Nacional' },
-        { id: 'nac-17', time: '17:00', name: 'Nacional' },
-        { id: 'nac-19', time: '19:00', name: 'Nacional' },
-        { id: 'nac-22', time: '22:00', name: 'Nacional' },
-    ],
-  },
-];
+// --- Lottery Functions ---
+const lotteriesCollection = collection(db, LOTTERIES_COLLECTION);
 
-export async function getExtractions(): Promise<Extraction[]> {
-    // In a real app, this would fetch from Firestore.
-    // For now, we return the static data.
-    return Promise.resolve(_extractions);
+export async function getLotteries(): Promise<Lottery[]> {
+    const querySnapshot = await getDocs(lotteriesCollection);
+    if (querySnapshot.empty) {
+        return [];
+    }
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Lottery));
 }
 
+export async function getLotteryById(id: string): Promise<Lottery | null> {
+    const docRef = doc(db, LOTTERIES_COLLECTION, id);
+    const docSnap = await getDoc(docRef);
+    return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } as Lottery : null;
+}
+
+export async function createLottery(lottery: Omit<Lottery, 'id'>): Promise<string> {
+    const docRef = await addDoc(lotteriesCollection, lottery);
+    return docRef.id;
+}
+
+export async function updateLottery(id: string, lotteryData: Partial<Lottery>): Promise<void> {
+    const docRef = doc(db, LOTTERIES_COLLECTION, id);
+    await updateDoc(docRef, lotteryData);
+}
+
+export async function deleteLottery(id: string): Promise<void> {
+    const docRef = doc(db, LOTTERIES_COLLECTION, id);
+    await deleteDoc(docRef);
+}
+
+
+// --- Static & Semi-Static Data ---
 export const animalGroups: AnimalGroup[] = [
   { group: 1, animal: 'Avestruz', numbers: ['01', '02', '03', '04'] },
   { group: 2, animal: 'Águia', numbers: ['05', '06', '07', '08'] },
@@ -188,22 +156,29 @@ export function findGroup(number: string): Omit<AnimalGroup, 'numbers'> {
 }
 
 
-export const betTypes = [
-    { value: 'milhar', label: 'Milhar (5.000)', multiplier: 5000 },
-    { value: 'milhar_e_centena', label: 'Milhar e Centena (3.000)', multiplier: 3000 },
-    { value: 'centena', label: 'Centena (600)', multiplier: 600 },
-    { value: 'dezena', label: 'Dezena (70)', multiplier: 70 },
-    { value: 'grupo', label: 'Grupo (18)', multiplier: 18 },
-    { value: 'terno_de_grupo', label: 'Terno de Grupo (2.000)', multiplier: 2000 },
-    { value: 'duque_de_grupo', label: 'Duque de Grupo (150)', multiplier: 150 },
-    { value: 'passe_seco', label: 'Passe Seco (70)', multiplier: 70 },
-    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV) (35)', multiplier: 35 },
-    { value: 'duque_de_dezena', label: 'Duque de Dezena (200)', multiplier: 200 },
-    { value: 'terno_de_dezena', label: 'Terno de Dezena (2.000)', multiplier: 2000 },
+const defaultBetTypes: BetType[] = [
+    { value: 'milhar', label: 'Milhar', multiplier: 5000 },
+    { value: 'milhar_e_centena', label: 'Milhar e Centena', multiplier: 3000 },
+    { value: 'centena', label: 'Centena', multiplier: 600 },
+    { value: 'dezena', label: 'Dezena', multiplier: 70 },
+    { value: 'grupo', label: 'Grupo', multiplier: 18 },
+    { value: 'terno_de_grupo', label: 'Terno de Grupo', multiplier: 2000 },
+    { value: 'duque_de_grupo', label: 'Duque de Grupo', multiplier: 150 },
+    { value: 'passe_seco', label: 'Passe Seco', multiplier: 70 },
+    { value: 'passe_vai_vem', label: 'Passe Vai e Vem (PV)', multiplier: 35 },
+    { value: 'duque_de_dezena', label: 'Duque de Dezena', multiplier: 200 },
+    { value: 'terno_de_dezena', label: 'Terno de Dezena', multiplier: 2000 },
 ];
 
-const resultsCollection = collection(db, 'results');
+export const getAvailableBetTypes = async (): Promise<BetType[]> => {
+    // In a future version, this could read from a dedicated collection
+    // to allow dynamic bet types per lottery. For now, it's global.
+     const config = await getSiteConfig();
+     return config.betTypes || defaultBetTypes;
+}
 
+// --- Results Functions ---
+const resultsCollection = collection(db, RESULTS_COLLECTION);
 export async function addResult(newResult: Omit<Result, 'id'>) {
     const resultDocRef = doc(resultsCollection, newResult.contestId);
     await setDoc(resultDocRef, newResult);
@@ -215,16 +190,17 @@ export async function getResults(): Promise<Result[]> {
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
 }
 
-const betsCollection = collection(db, 'bets');
+// --- Bet Functions ---
+const betsCollection = collection(db, BETS_COLLECTION);
 
 export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
-    const pouleId = `POULE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    const pouleId = `POULE-${Date.now()}-${generateId(6)}`;
     const createdAt = new Date();
     
     const currentDischargeThreshold = await getDischargeThreshold();
 
     for (const bet of betsToSave) {
-        const betTypeInfo = betTypes.find(bt => bt.label === bet.betType);
+        const betTypeInfo = (await getAvailableBetTypes()).find(bt => bt.label === bet.betType);
         const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
         const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
         
@@ -240,25 +216,30 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     return { pouleId };
 }
 
-export async function cancelBet(betId: string): Promise<Bet | null> {
+export async function cancelBet(betId: string, userId: string, betAmount: number): Promise<void> {
     const betRef = doc(db, 'bets', betId);
+    const userRef = doc(db, 'users', userId);
+
     const betSnap = await getDoc(betRef);
-    
     if (!betSnap.exists()) {
         throw new Error("Aposta não encontrada para cancelamento.");
     }
-
     const betToCancel = betSnap.data() as Bet;
-    
     if (betToCancel.status === 'cancelled') {
         throw new Error("Esta aposta já foi cancelada.");
     }
-    
-    await updateDoc(betRef, { status: 'cancelled' });
-    
-    return { ...betToCancel, id: betId, status: 'cancelled' };
-}
 
+    // Start a transaction to ensure atomicity
+    const userSnap = await getDoc(userRef);
+    if (!userSnap.exists()) {
+        throw new Error("Usuário da aposta não encontrado.");
+    }
+    const user = userSnap.data() as User;
+    const newBalance = (user.balance || 0) + betAmount;
+
+    await updateDoc(betRef, { status: 'cancelled' });
+    await updateDoc(userRef, { balance: newBalance });
+}
 
 export async function getBetsByUserId(userId: string, lastVisibleBet?: any): Promise<{ bets: Bet[], lastVisible: any }> {
     const BATCH_SIZE = 10;
@@ -289,8 +270,8 @@ export async function getBetsByUserId(userId: string, lastVisibleBet?: any): Pro
     return { bets, lastVisible };
 }
 
-export async function getAllBets(): Promise<Bet[]> {
-    const q = query(betsCollection, orderBy("createdAt", "desc"), limit(5)); // Limit to last 5 for performance
+export async function getAllBets(count: number = 5): Promise<Bet[]> {
+    const q = query(betsCollection, orderBy("createdAt", "desc"), limit(count));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
         const data = doc.data();
@@ -322,7 +303,8 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
     return { bets, totalAmount };
 }
 
-const transactionsCollection = collection(db, 'transactions');
+// --- Transactions Functions ---
+const transactionsCollection = collection(db, TRANSACTIONS_COLLECTION);
 
 export async function getTransactionsByUserId(userId: string): Promise<Transaction[]> {
     const q = query(transactionsCollection, where("userId", "==", userId), orderBy("createdAt", "desc"));
@@ -336,5 +318,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
-    

@@ -7,46 +7,48 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { getExtractions, betTypes as allBetTypes } from '@/lib/data';
-import { Extraction } from '@/lib/types';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { getLotteryById, createLottery, updateLottery, getAvailableBetTypes } from '@/lib/data';
+import { Lottery, BetType, Contest as ContestType } from '@/lib/types';
+import { generateId } from '@/lib/utils';
 
 function CreateLotteryForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const lotteryId = searchParams.get('id');
 
   const { toast } = useToast();
-  const [extractions, setExtractions] = useState<Extraction[]>([]);
-  const [lotteryName, setLotteryName] = useState('');
-  const [contests, setContests] = useState([{ name: '', time: '' }]);
-  const [betTypes, setBetTypes] = useState([{ name: '', multiplier: '' }]);
+  const [lottery, setLottery] = useState<Partial<Lottery>>({
+    name: '',
+    contests: [{ name: '', time: '' }],
+    betTypes: []
+  });
+  const [allBetTypes, setAllBetTypes] = useState<BetType[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  
+  const [isSaving, setIsSaving] = useState(false);
+
   useEffect(() => {
     async function fetchData() {
         setIsLoading(true);
-        const fetchedExtractions = await getExtractions();
-        setExtractions(fetchedExtractions);
+        const fetchedBetTypes = await getAvailableBetTypes();
+        setAllBetTypes(fetchedBetTypes);
 
         if (lotteryId) {
-            const existingLottery = fetchedExtractions.find(ext => ext.id === lotteryId);
-            const existingBetTypes = allBetTypes.map(bt => ({
-                name: bt.label,
-                multiplier: bt.label.match(/\(([^)]+)\)/)?.[1].replace('.','') || ''
-            }));
-
+            setIsEditing(true);
+            const existingLottery = await getLotteryById(lotteryId);
             if (existingLottery) {
-                setIsEditing(true);
-                setLotteryName(existingLottery.name);
-                setContests(existingLottery.contests.map(c => ({ name: c.name, time: c.time })));
-                setBetTypes(existingBetTypes);
+                setLottery(existingLottery);
             }
         } else {
             // Default for new lottery
-            setBetTypes([{ name: '', multiplier: '' }]);
+            setLottery({
+                name: '',
+                contests: [{ id: generateId(), name: '', time: '' }],
+                betTypes: fetchedBetTypes.map(bt => ({...bt})) // Default with all bet types
+            })
         }
         setIsLoading(false);
     }
@@ -54,60 +56,67 @@ function CreateLotteryForm() {
   }, [lotteryId]);
 
   const handleAddContest = () => {
-    setContests([...contests, { name: '', time: '' }]);
+    setLottery(prev => ({
+        ...prev,
+        contests: [...(prev.contests || []), { id: generateId(), name: '', time: '' }]
+    }));
   };
 
   const handleRemoveContest = (index: number) => {
-    const newContests = contests.filter((_, i) => i !== index);
-    setContests(newContests);
+    setLottery(prev => ({
+        ...prev,
+        contests: prev.contests?.filter((_, i) => i !== index)
+    }));
   };
 
   const handleContestChange = (index: number, field: 'name' | 'time', value: string) => {
-    const newContests = [...contests];
-    newContests[index][field] = value;
-    setContests(newContests);
+    const newContests = [...(lottery.contests || [])];
+    (newContests[index] as any)[field] = value;
+    setLottery(prev => ({ ...prev, contests: newContests as ContestType[] }));
   };
   
-  const handleAddBetType = () => {
-    setBetTypes([...betTypes, { name: '', multiplier: '' }]);
+  const handleBetTypeChange = (index: number, field: 'multiplier', value: string) => {
+     const newBetTypes = [...(lottery.betTypes || [])];
+     (newBetTypes[index] as any)[field] = Number(value);
+     setLottery(prev => ({ ...prev, betTypes: newBetTypes as BetType[] }));
   };
 
-  const handleRemoveBetType = (index: number) => {
-    const newBetTypes = betTypes.filter((_, i) => i !== index);
-    setBetTypes(newBetTypes);
-  };
-
-  const handleBetTypeChange = (index: number, field: 'name' | 'multiplier', value: string) => {
-    const newBetTypes = [...betTypes];
-    newBetTypes[index][field] = value;
-    setBetTypes(newBetTypes);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you would save this data to your backend.
-    console.log({
-      lotteryName,
-      contests,
-      betTypes,
-    });
-    toast({
-      title: `Loteria ${isEditing ? 'Atualizada' : 'Criada'} com Sucesso!`,
-      description: `A loteria "${lotteryName}" foi ${isEditing ? 'atualizada' : 'criada'}.`,
-    });
+    setIsSaving(true);
+    try {
+        if (isEditing && lottery.id) {
+            await updateLottery(lottery.id, lottery as Lottery);
+             toast({
+                title: 'Loteria Atualizada!',
+                description: `A loteria "${lottery.name}" foi atualizada.`,
+            });
+        } else {
+            await createLottery(lottery as Omit<Lottery, 'id'>);
+            toast({
+                title: 'Loteria Criada!',
+                description: `A loteria "${lottery.name}" foi criada com sucesso.`,
+            });
+        }
+        router.push('/admin/lotteries');
+    } catch(err) {
+        console.error(err);
+        toast({ title: 'Erro ao Salvar', description: (err as Error).message, variant: 'destructive'});
+        setIsSaving(false);
+    }
   };
   
-  const pageTitle = isEditing ? `Editar Loteria: ${lotteryName}` : "Criar Nova Loteria";
+  const pageTitle = isEditing ? `Editar Loteria: ${lottery.name}` : "Criar Nova Loteria";
 
   if (isLoading) {
-    return <div>Carregando loteria...</div>;
+    return <div className="flex items-center justify-center p-8"><Loader2 className="h-8 w-8 animate-spin"/> Carregando loteria...</div>;
   }
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center gap-4">
         <Button asChild variant="outline" size="icon">
-          <Link href="/admin"><ArrowLeft /></Link>
+          <Link href="/admin/lotteries"><ArrowLeft /></Link>
         </Button>
         <h1 className="text-3xl font-bold font-headline text-primary">{pageTitle}</h1>
       </div>
@@ -126,16 +135,16 @@ function CreateLotteryForm() {
               <Input
                 id="lotteryName"
                 placeholder="Ex: Loteria do Rio"
-                value={lotteryName}
-                onChange={(e) => setLotteryName(e.target.value)}
+                value={lottery.name}
+                onChange={(e) => setLottery(prev => ({ ...prev, name: e.target.value }))}
                 required
               />
             </div>
 
             <div className="space-y-4">
               <h3 className="font-semibold text-lg">Concursos e Horários</h3>
-              {contests.map((contest, index) => (
-                <div key={index} className="flex items-end gap-4 p-4 border rounded-md">
+              {lottery.contests?.map((contest, index) => (
+                <div key={contest.id || index} className="flex items-end gap-4 p-4 border rounded-md">
                   <div className="flex-1 space-y-2">
                     <Label htmlFor={`contestName-${index}`}>Nome do Concurso</Label>
                     <Input
@@ -172,15 +181,15 @@ function CreateLotteryForm() {
             
             <div className="space-y-4">
               <h3 className="font-semibold text-lg">Tipos de Apostas e Prêmios</h3>
-              {betTypes.map((betType, index) => (
-                <div key={index} className="flex items-end gap-4 p-4 border rounded-md">
+              {lottery.betTypes?.map((betType, index) => (
+                <div key={betType.value} className="flex items-end gap-4 p-4 border rounded-md bg-muted/30">
                   <div className="flex-1 space-y-2">
                     <Label htmlFor={`betTypeName-${index}`}>Nome da Aposta</Label>
                     <Input
                       id={`betTypeName-${index}`}
-                      placeholder="Ex: Milhar (5.000)"
-                      value={betType.name}
-                      onChange={(e) => handleBetTypeChange(index, 'name', e.target.value)}
+                      value={betType.label}
+                      disabled
+                      readOnly
                     />
                   </div>
                   <div className="flex-1 space-y-2">
@@ -193,23 +202,12 @@ function CreateLotteryForm() {
                       onChange={(e) => handleBetTypeChange(index, 'multiplier', e.target.value)}
                     />
                   </div>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    onClick={() => handleRemoveBetType(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
                 </div>
               ))}
-              <Button type="button" variant="outline" onClick={handleAddBetType}>
-                 <PlusCircle className="mr-2 h-4 w-4" />
-                Adicionar Tipo de Aposta
-              </Button>
             </div>
 
-             <Button type="submit" className="w-full font-bold text-lg">
+             <Button type="submit" className="w-full font-bold text-lg" disabled={isSaving}>
+                {isSaving ? <Loader2 className="animate-spin mr-2"/> : null}
                 Salvar Loteria
             </Button>
           </CardContent>

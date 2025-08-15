@@ -8,35 +8,35 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { getExtractions, addResult, findGroup } from '@/lib/data';
+import { getLotteries, addResult, findGroup } from '@/lib/data';
 import { Trophy, PlusCircle, Trash2, Loader2 } from 'lucide-react';
-import { Contest, Result, Extraction } from '@/lib/types';
+import { Contest, Result, Lottery } from '@/lib/types';
 
 
 export default function ResultsPage() {
   const { toast } = useToast();
-  const [extractions, setExtractions] = useState<Extraction[]>([]);
-  const [selectedExtraction, setSelectedExtraction] = useState<string>('');
+  const [lotteries, setLotteries] = useState<Lottery[]>([]);
+  const [selectedLottery, setSelectedLottery] = useState<string>('');
   const [selectedContest, setSelectedContest] = useState<string>('');
   const [availableContests, setAvailableContests] = useState<Contest[]>([]);
   const [prizes, setPrizes] = useState<string[]>(Array(5).fill(''));
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isLoadingExtractions, setIsLoadingExtractions] = useState(true);
+  const [isLoadingLotteries, setIsLoadingLotteries] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
-        setIsLoadingExtractions(true);
-        const fetchedExtractions = await getExtractions();
-        setExtractions(fetchedExtractions);
-        setIsLoadingExtractions(false);
+        setIsLoadingLotteries(true);
+        const fetchedLotteries = await getLotteries();
+        setLotteries(fetchedLotteries);
+        setIsLoadingLotteries(false);
     }
     fetchData();
   }, []);
 
-  const handleExtractionChange = (extractionId: string) => {
-    setSelectedExtraction(extractionId);
-    const extraction = extractions.find(e => e.id === extractionId);
-    setAvailableContests(extraction ? extraction.contests : []);
+  const handleLotteryChange = (lotteryId: string) => {
+    setSelectedLottery(lotteryId);
+    const lottery = lotteries.find(e => e.id === lotteryId);
+    setAvailableContests(lottery ? lottery.contests : []);
     setSelectedContest('');
     setPrizes(Array(5).fill(''));
   };
@@ -64,7 +64,7 @@ export default function ResultsPage() {
     setIsProcessing(true);
 
     // Validate inputs
-     if (!selectedExtraction || !selectedContest || prizes.some(p => p.length !== 4)) {
+     if (!selectedLottery || !selectedContest || prizes.some(p => p.length !== 4)) {
         toast({
             title: "Dados Incompletos",
             description: "Selecione uma loteria, um concurso e preencha todos os prêmios com 4 dígitos.",
@@ -77,7 +77,7 @@ export default function ResultsPage() {
     // In a real app, this would be a more robust server action.
     try {
         const newResult: Result = {
-            extractionId: selectedExtraction,
+            lotteryId: selectedLottery,
             contestId: selectedContest,
             prizes: prizes.map((num, index) => ({
                 prize: index + 1,
@@ -96,7 +96,7 @@ export default function ResultsPage() {
             });
             setIsProcessing(false);
             // Reset form
-            setSelectedExtraction('');
+            setSelectedLottery('');
             setSelectedContest('');
             setAvailableContests([]);
             setPrizes(Array(5).fill(''));
@@ -136,13 +136,13 @@ export default function ResultsPage() {
           <CardContent className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
-                    <Label htmlFor="extraction">Loteria</Label>
-                    <Select onValueChange={handleExtractionChange} value={selectedExtraction} required disabled={isLoadingExtractions}>
-                        <SelectTrigger id="extraction">
-                            <SelectValue placeholder={isLoadingExtractions ? "Carregando..." : "Selecione a loteria"} />
+                    <Label htmlFor="lottery">Loteria</Label>
+                    <Select onValueChange={handleLotteryChange} value={selectedLottery} required disabled={isLoadingLotteries}>
+                        <SelectTrigger id="lottery">
+                            <SelectValue placeholder={isLoadingLotteries ? "Carregando..." : "Selecione a loteria"} />
                         </SelectTrigger>
                         <SelectContent>
-                        {extractions.map(ext => (
+                        {lotteries.map(ext => (
                             <SelectItem key={ext.id} value={ext.id}>{ext.name}</SelectItem>
                         ))}
                         </SelectContent>
@@ -150,7 +150,7 @@ export default function ResultsPage() {
                  </div>
                  <div className="space-y-2">
                     <Label htmlFor="contest">Concurso</Label>
-                    <Select onValueChange={setSelectedContest} value={selectedContest} disabled={!selectedExtraction} required>
+                    <Select onValueChange={setSelectedContest} value={selectedContest} disabled={!selectedLottery} required>
                         <SelectTrigger id="contest">
                             <SelectValue placeholder="Selecione o concurso" />
                         </SelectTrigger>

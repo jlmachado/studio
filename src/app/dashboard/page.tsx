@@ -18,18 +18,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getExtractions, animalGroups, getResults } from '@/lib/data';
+import { getLotteries, animalGroups, getResults } from '@/lib/data';
 import { Clock, PawPrint, Trophy, PlusCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Result, Extraction } from '@/lib/types';
+import { Result, Lottery } from '@/lib/types';
 
 export default function DashboardPage() {
     const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
-    const [extractions, setExtractions] = useState<Extraction[]>([]);
+    const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
@@ -37,12 +37,12 @@ export default function DashboardPage() {
         
         async function fetchData() {
             setIsLoading(true);
-            const [fetchedResults, fetchedExtractions] = await Promise.all([
+            const [fetchedResults, fetchedLotteries] = await Promise.all([
                 getResults(),
-                getExtractions()
+                getLotteries()
             ]);
             setResults(fetchedResults);
-            setExtractions(fetchedExtractions);
+            setLotteries(fetchedLotteries);
             setIsLoading(false);
         }
         fetchData();
@@ -77,17 +77,17 @@ export default function DashboardPage() {
              <div className="flex justify-center items-center py-16">
                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
              </div>
-        ) : extractions.length > 0 ? (
-            <Tabs defaultValue={extractions[0].id} className="w-full">
+        ) : lotteries.length > 0 ? (
+            <Tabs defaultValue={lotteries[0].id} className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
-                    {extractions.map((extraction) => (
-                        <TabsTrigger key={extraction.id} value={extraction.id}>{extraction.name}</TabsTrigger>
+                    {lotteries.map((lottery) => (
+                        <TabsTrigger key={lottery.id} value={lottery.id}>{lottery.name}</TabsTrigger>
                     ))}
                 </TabsList>
-                {extractions.map((extraction) => (
-                    <TabsContent key={extraction.id} value={extraction.id}>
+                {lotteries.map((lottery) => (
+                    <TabsContent key={lottery.id} value={lottery.id}>
                         <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                            {extraction.contests.map((contest) => {
+                            {lottery.contests.map((contest) => {
                                 const result = results.find(r => r.contestId === contest.id);
                                 return (
                                     <Card key={contest.id} className="flex flex-col">

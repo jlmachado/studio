@@ -5,28 +5,55 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { getExtractions } from '@/lib/data';
+import { getLotteries, deleteLottery } from '@/lib/data';
 import { ListTodo, PlusCircle, Edit, Trash2, Clock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { Extraction } from '@/lib/types';
+import { Lottery } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function LotteriesPage() {
-    const [extractions, setExtractions] = useState<Extraction[]>([]);
+    const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { toast } = useToast();
+
+    const fetchAndSetLotteries = async () => {
+        setIsLoading(true);
+        const data = await getLotteries();
+        setLotteries(data);
+        setIsLoading(false);
+    }
 
     useEffect(() => {
-        async function fetchData() {
-            setIsLoading(true);
-            const data = await getExtractions();
-            setExtractions(data);
-            setIsLoading(false);
-        }
-        fetchData();
+        fetchAndSetLotteries();
     }, []);
 
-    const handleDelete = (id: string) => {
-        // In a real app, you would call an API to delete the lottery.
-        alert(`Loteria com ID ${id} seria deletada.`);
+    const handleDelete = async (id: string, name: string) => {
+        try {
+            await deleteLottery(id);
+            toast({
+                title: "Loteria Excluída",
+                description: `A loteria "${name}" foi removida do sistema.`
+            });
+            await fetchAndSetLotteries(); // Refresh the list
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "Erro ao Excluir",
+                description: (error as Error).message,
+                variant: "destructive"
+            });
+        }
     }
 
   return (
@@ -66,12 +93,12 @@ export default function LotteriesPage() {
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {extractions.map((extraction) => (
-                    <TableRow key={extraction.id}>
-                    <TableCell className="font-semibold">{extraction.name}</TableCell>
+                {lotteries.map((lottery) => (
+                    <TableRow key={lottery.id}>
+                    <TableCell className="font-semibold">{lottery.name}</TableCell>
                     <TableCell>
                         <div className="flex flex-wrap gap-1">
-                            {extraction.contests.map(c => (
+                            {lottery.contests.map(c => (
                                 <div key={c.id} className="flex items-center gap-1 text-xs bg-muted text-muted-foreground p-1 rounded-md">
                                     <Clock className="h-3 w-3" />
                                     <span>{c.name} ({c.time})</span>
@@ -81,16 +108,34 @@ export default function LotteriesPage() {
                     </TableCell>
                     <TableCell className="text-right">
                         <div className="flex gap-2 justify-end">
-                        <Button asChild variant="outline" size="sm">
-                            <Link href={`/admin/create-lottery?id=${extraction.id}`}>
-                            <Edit className="mr-2 h-3 w-3" />
-                            Editar
-                            </Link>
-                        </Button>
-                        <Button variant="destructive" size="sm" onClick={() => handleDelete(extraction.id)}>
-                            <Trash2 className="mr-2 h-3 w-3" />
-                            Excluir
-                        </Button>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href={`/admin/create-lottery?id=${lottery.id}`}>
+                                <Edit className="mr-2 h-3 w-3" />
+                                Editar
+                                </Link>
+                            </Button>
+                             <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" size="sm">
+                                        <Trash2 className="mr-2 h-3 w-3" />
+                                        Excluir
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Tem certeza que deseja excluir a loteria "{lottery.name}"? Esta ação não pode ser desfeita e removerá permanentemente a loteria e seus concursos.
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDelete(lottery.id, lottery.name)}>
+                                        Confirmar Exclusão
+                                    </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         </div>
                     </TableCell>
                     </TableRow>

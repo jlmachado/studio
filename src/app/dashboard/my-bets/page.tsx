@@ -72,7 +72,7 @@ export default function MyBetsPage() {
 ---------------------------------
 *Poule:* ${bet.pouleId}
 *Data:* ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(createdAt)}
-*Loteria:* ${bet.extractionName}
+*Loteria:* ${bet.lotteryName}
 *Concurso:* ${bet.contestName} (${bet.contestTime})
 ---------------------------------
 *Tipo de Aposta:* ${bet.betType}
@@ -161,7 +161,7 @@ Boa Sorte!
                             </TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.extractionName} - {bet.contestName}</span>
+                                    <span className="font-semibold">{bet.lotteryName} - {bet.contestName}</span>
                                     <span className="text-sm text-muted-foreground flex items-center gap-1">
                                         <Clock className="h-3 w-3"/>
                                         {bet.contestTime}
@@ -232,5 +232,3 @@ Boa Sorte!
     </div>
   );
 }
-
-    
