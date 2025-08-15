@@ -1,25 +1,37 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { extractions, addResult, findGroup } from '@/lib/data';
+import { getExtractions, addResult, findGroup } from '@/lib/data';
 import { Trophy, PlusCircle, Trash2, Loader2 } from 'lucide-react';
-import { Contest, Result } from '@/lib/types';
+import { Contest, Result, Extraction } from '@/lib/types';
 
 
 export default function ResultsPage() {
   const { toast } = useToast();
+  const [extractions, setExtractions] = useState<Extraction[]>([]);
   const [selectedExtraction, setSelectedExtraction] = useState<string>('');
   const [selectedContest, setSelectedContest] = useState<string>('');
   const [availableContests, setAvailableContests] = useState<Contest[]>([]);
   const [prizes, setPrizes] = useState<string[]>(Array(5).fill(''));
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isLoadingExtractions, setIsLoadingExtractions] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+        setIsLoadingExtractions(true);
+        const fetchedExtractions = await getExtractions();
+        setExtractions(fetchedExtractions);
+        setIsLoadingExtractions(false);
+    }
+    fetchData();
+  }, []);
 
   const handleExtractionChange = (extractionId: string) => {
     setSelectedExtraction(extractionId);
@@ -125,9 +137,9 @@ export default function ResultsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="extraction">Loteria</Label>
-                    <Select onValueChange={handleExtractionChange} value={selectedExtraction} required>
+                    <Select onValueChange={handleExtractionChange} value={selectedExtraction} required disabled={isLoadingExtractions}>
                         <SelectTrigger id="extraction">
-                            <SelectValue placeholder="Selecione a loteria" />
+                            <SelectValue placeholder={isLoadingExtractions ? "Carregando..." : "Selecione a loteria"} />
                         </SelectTrigger>
                         <SelectContent>
                         {extractions.map(ext => (

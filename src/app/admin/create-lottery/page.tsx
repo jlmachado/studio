@@ -10,36 +10,47 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { extractions, betTypes as allBetTypes } from '@/lib/data';
+import { getExtractions, betTypes as allBetTypes } from '@/lib/data';
+import { Extraction } from '@/lib/types';
 
 function CreateLotteryForm() {
   const searchParams = useSearchParams();
   const lotteryId = searchParams.get('id');
 
   const { toast } = useToast();
+  const [extractions, setExtractions] = useState<Extraction[]>([]);
   const [lotteryName, setLotteryName] = useState('');
   const [contests, setContests] = useState([{ name: '', time: '' }]);
   const [betTypes, setBetTypes] = useState([{ name: '', multiplier: '' }]);
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   
   useEffect(() => {
-    if (lotteryId) {
-      const existingLottery = extractions.find(ext => ext.id === lotteryId);
-      const existingBetTypes = allBetTypes.map(bt => ({
-          name: bt.label,
-          multiplier: bt.label.match(/\(([^)]+)\)/)?.[1].replace('.','') || ''
-      }));
+    async function fetchData() {
+        setIsLoading(true);
+        const fetchedExtractions = await getExtractions();
+        setExtractions(fetchedExtractions);
 
-      if (existingLottery) {
-        setIsEditing(true);
-        setLotteryName(existingLottery.name);
-        setContests(existingLottery.contests.map(c => ({ name: c.name, time: c.time })));
-        setBetTypes(existingBetTypes);
-      }
-    } else {
-        // Default for new lottery
-        setBetTypes([{ name: '', multiplier: '' }]);
+        if (lotteryId) {
+            const existingLottery = fetchedExtractions.find(ext => ext.id === lotteryId);
+            const existingBetTypes = allBetTypes.map(bt => ({
+                name: bt.label,
+                multiplier: bt.label.match(/\(([^)]+)\)/)?.[1].replace('.','') || ''
+            }));
+
+            if (existingLottery) {
+                setIsEditing(true);
+                setLotteryName(existingLottery.name);
+                setContests(existingLottery.contests.map(c => ({ name: c.name, time: c.time })));
+                setBetTypes(existingBetTypes);
+            }
+        } else {
+            // Default for new lottery
+            setBetTypes([{ name: '', multiplier: '' }]);
+        }
+        setIsLoading(false);
     }
+    fetchData();
   }, [lotteryId]);
 
   const handleAddContest = () => {
@@ -88,6 +99,9 @@ function CreateLotteryForm() {
   
   const pageTitle = isEditing ? `Editar Loteria: ${lotteryName}` : "Criar Nova Loteria";
 
+  if (isLoading) {
+    return <div>Carregando loteria...</div>;
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -207,7 +221,7 @@ function CreateLotteryForm() {
 
 export default function CreateLotteryPage() {
     return (
-        <Suspense fallback={<div>Carregando loteria...</div>}>
+        <Suspense fallback={<div>Carregando...</div>}>
             <CreateLotteryForm />
         </Suspense>
     )

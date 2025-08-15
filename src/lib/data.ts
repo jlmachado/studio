@@ -18,7 +18,6 @@ const invalidateSiteConfigCache = () => {
 };
 
 const getSiteConfig = async (): Promise<any> => {
-    // Return from cache if available
     if (siteConfigCache) {
         return siteConfigCache;
     }
@@ -29,7 +28,6 @@ const getSiteConfig = async (): Promise<any> => {
             siteConfigCache = docSnap.data();
             return siteConfigCache;
         } else {
-             // The document doesn't exist, so create it with default values.
             const defaultConfig = {
                 dischargeThreshold: 1000,
                 homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
@@ -42,14 +40,13 @@ const getSiteConfig = async (): Promise<any> => {
         }
     } catch (error) {
         console.error("Error fetching or creating site config:", error);
+        // Fallback default config if there was an error
+        return {
+            dischargeThreshold: 1000,
+            homepageCarouselImages: [],
+            appLogoUrl: null 
+        };
     }
-    
-    // Fallback default config if there was an error
-    return {
-        dischargeThreshold: 1000,
-        homepageCarouselImages: [],
-        appLogoUrl: null 
-    };
 };
 
 
@@ -98,7 +95,7 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
     invalidateSiteConfigCache();
 };
 
-export const extractions: Extraction[] = [
+const _extractions: Extraction[] = [
   {
     id: 'rio',
     name: 'Rio',
@@ -138,6 +135,12 @@ export const extractions: Extraction[] = [
     ],
   },
 ];
+
+export async function getExtractions(): Promise<Extraction[]> {
+    // In a real app, this would fetch from Firestore.
+    // For now, we return the static data.
+    return Promise.resolve(_extractions);
+}
 
 export const animalGroups: AnimalGroup[] = [
   { group: 1, animal: 'Avestruz', numbers: ['01', '02', '03', '04'] },

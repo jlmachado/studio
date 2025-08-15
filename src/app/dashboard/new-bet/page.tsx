@@ -8,10 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { betTypes, extractions, saveBet } from '@/lib/data';
-import { ArrowLeft, Wallet, Calendar, Clock, XIcon } from 'lucide-react';
+import { betTypes, saveBet, getExtractions } from '@/lib/data';
+import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { User, Bet, Contest } from '@/lib/types';
+import { User, Bet, Contest, Extraction } from '@/lib/types';
 import { updateUserBalance } from '@/lib/auth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,6 +41,8 @@ function NewBetForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
+  const [extractions, setExtractions] = useState<Extraction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [selectedContests, setSelectedContests] = useState<Map<string, {extractionName: string, contest: Contest}>>(new Map());
   const [betType, setBetType] = useState('');
@@ -59,6 +61,13 @@ function NewBetForm() {
     } else {
         router.push('/login');
     }
+    async function fetchData() {
+        setIsLoading(true);
+        const fetchedExtractions = await getExtractions();
+        setExtractions(fetchedExtractions);
+        setIsLoading(false);
+    }
+    fetchData();
   }, [router]);
 
   const handleContestSelection = (checked: boolean, extractionId: string, extractionName: string, contest: Contest) => {
@@ -290,36 +299,42 @@ function NewBetForm() {
             <div className="space-y-2">
                 <Label>Concursos</Label>
                 <Card className="p-4">
-                   <Accordion type="multiple" className="w-full">
-                        {extractions.map(extraction => (
-                            <AccordionItem value={extraction.id} key={extraction.id}>
-                                <AccordionTrigger className="font-semibold text-base">{extraction.name}</AccordionTrigger>
-                                <AccordionContent>
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-2">
-                                    {extraction.contests.map(contest => {
-                                        const contestKey = `${extraction.id}-${contest.id}`;
-                                        const isDisabled = hasTimePassed(contest.time);
-                                        return (
-                                            <div key={contestKey} className={cn("flex items-center space-x-2", isDisabled && "text-muted-foreground cursor-not-allowed")}>
-                                                <Checkbox 
-                                                    id={contestKey}
-                                                    onCheckedChange={(checked) => handleContestSelection(Boolean(checked), extraction.id, extraction.name, contest)}
-                                                    disabled={isDisabled}
-                                                />
-                                                <label
-                                                    htmlFor={contestKey}
-                                                    className={cn("text-sm font-medium leading-none", isDisabled ? "cursor-not-allowed" : "cursor-pointer")}
-                                                >
-                                                    {contest.name} ({contest.time})
-                                                </label>
-                                            </div>
-                                        )
-                                    })}
-                                    </div>
-                                </AccordionContent>
-                            </AccordionItem>
-                        ))}
-                    </Accordion>
+                  {isLoading ? (
+                     <div className="flex justify-center items-center py-4">
+                         <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                     </div>
+                  ) : (
+                    <Accordion type="multiple" className="w-full">
+                          {extractions.map(extraction => (
+                              <AccordionItem value={extraction.id} key={extraction.id}>
+                                  <AccordionTrigger className="font-semibold text-base">{extraction.name}</AccordionTrigger>
+                                  <AccordionContent>
+                                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-2">
+                                      {extraction.contests.map(contest => {
+                                          const contestKey = `${extraction.id}-${contest.id}`;
+                                          const isDisabled = hasTimePassed(contest.time);
+                                          return (
+                                              <div key={contestKey} className={cn("flex items-center space-x-2", isDisabled && "text-muted-foreground cursor-not-allowed")}>
+                                                  <Checkbox 
+                                                      id={contestKey}
+                                                      onCheckedChange={(checked) => handleContestSelection(Boolean(checked), extraction.id, extraction.name, contest)}
+                                                      disabled={isDisabled}
+                                                  />
+                                                  <label
+                                                      htmlFor={contestKey}
+                                                      className={cn("text-sm font-medium leading-none", isDisabled ? "cursor-not-allowed" : "cursor-pointer")}
+                                                  >
+                                                      {contest.name} ({contest.time})
+                                                  </label>
+                                              </div>
+                                          )
+                                      })}
+                                      </div>
+                                  </AccordionContent>
+                              </AccordionItem>
+                          ))}
+                      </Accordion>
+                  )}
                 </Card>
                 <p className="text-xs text-muted-foreground">Selecione um ou mais concursos. Horários que já passaram estão desabilitados.</p>
             </div>

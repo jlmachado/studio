@@ -4,14 +4,14 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock } from 'lucide-react';
+import { PawPrint, Trophy, HelpCircle, LogIn, UserPlus, Clock, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { animalGroups, extractions, getResults, getHomepageImages } from '@/lib/data';
+import { animalGroups, getResults, getHomepageImages, getExtractions } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState, useRef } from 'react';
-import { Result } from '@/lib/types';
+import { Result, Extraction } from '@/lib/types';
 import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
@@ -20,7 +20,9 @@ import Autoplay from "embla-carousel-autoplay"
 export default function HomePage() {
     const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
+    const [extractions, setExtractions] = useState<Extraction[]>([]);
     const [carouselImages, setCarouselImages] = useState<string[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const plugin = useRef(Autoplay({ delay: 4000, stopOnInteraction: true }));
 
 
@@ -29,15 +31,20 @@ export default function HomePage() {
         setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(date));
         
         async function fetchData() {
+            setIsLoading(true);
             try {
-                const [fetchedResults, fetchedImages] = await Promise.all([
+                const [fetchedResults, fetchedImages, fetchedExtractions] = await Promise.all([
                     getResults(),
-                    getHomepageImages()
+                    getHomepageImages(),
+                    getExtractions()
                 ]);
                 setResults(fetchedResults);
                 setCarouselImages(fetchedImages);
+                setExtractions(fetchedExtractions);
             } catch (error) {
                 console.error("Error fetching homepage data:", error);
+            } finally {
+                setIsLoading(false);
             }
         }
         
@@ -86,7 +93,7 @@ export default function HomePage() {
                   </Button>
                 </div>
               </div>
-              {carouselImages && carouselImages.length > 0 && (
+              {isLoading ? <Loader2 className="w-16 h-16 animate-spin" /> : carouselImages && carouselImages.length > 0 && (
                <Carousel
                 opts={{
                     align: "start",
@@ -132,63 +139,73 @@ export default function HomePage() {
                     </h2>
                     <span className='text-muted-foreground'>{formattedDate}</span>
                 </div>
-                <Tabs defaultValue={extractions[0].id} className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+                {isLoading ? (
+                     <div className="flex justify-center items-center py-16">
+                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                     </div>
+                ) : extractions.length > 0 ? (
+                    <Tabs defaultValue={extractions[0].id} className="w-full">
+                        <TabsList className="grid w-full grid-cols-3">
+                            {extractions.map((extraction) => (
+                                <TabsTrigger key={extraction.id} value={extraction.id}>{extraction.name}</TabsTrigger>
+                            ))}
+                        </TabsList>
                         {extractions.map((extraction) => (
-                            <TabsTrigger key={extraction.id} value={extraction.id}>{extraction.name}</TabsTrigger>
-                        ))}
-                    </TabsList>
-                    {extractions.map((extraction) => (
-                        <TabsContent key={extraction.id} value={extraction.id}>
-                            <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                                {extraction.contests.map((contest) => {
-                                    const result = results.find(r => r.contestId === contest.id);
-                                    return (
-                                        <Card key={contest.id} className="flex flex-col">
-                                            <CardHeader className="flex-row items-center justify-between p-2">
-                                                <CardTitle className="text-xs font-bold flex items-center gap-1">
-                                                    <Clock className="h-3 w-3"/>
-                                                    {contest.name} - {contest.time}
-                                                </CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="flex-1 p-0">
-                                            {result ? (
-                                                <Table>
-                                                    <TableHeader>
-                                                        <TableRow>
-                                                            <TableHead className="w-[25px] p-1 text-xxs h-6">Prêmio</TableHead>
-                                                            <TableHead className="p-1 text-xxs h-6">Número</TableHead>
-                                                            <TableHead className="text-right p-1 text-xxs h-6">Grupo</TableHead>
-                                                        </TableRow>
-                                                    </TableHeader>
-                                                    <TableBody>
-                                                        {result.prizes.map((prize) => (
-                                                            <TableRow key={prize.prize}>
-                                                                <TableCell className="p-1 text-xxs font-medium">{prize.prize}º</TableCell>
-                                                                <TableCell className="p-1 text-xxs font-mono">{prize.number}</TableCell>
-                                                                <TableCell className="text-right p-1 text-xxs">
-                                                                <div className="flex items-center gap-1 justify-end">
-                                                                        <span>{String(prize.group).padStart(2, '0')}</span>
-                                                                        <PawPrint className="h-3 w-3 text-primary"/>
-                                                                    </div>
-                                                                </TableCell>
+                            <TabsContent key={extraction.id} value={extraction.id}>
+                                <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                                    {extraction.contests.map((contest) => {
+                                        const result = results.find(r => r.contestId === contest.id);
+                                        return (
+                                            <Card key={contest.id} className="flex flex-col">
+                                                <CardHeader className="flex-row items-center justify-between p-2">
+                                                    <CardTitle className="text-xs font-bold flex items-center gap-1">
+                                                        <Clock className="h-3 w-3"/>
+                                                        {contest.name} - {contest.time}
+                                                    </CardTitle>
+                                                </CardHeader>
+                                                <CardContent className="flex-1 p-0">
+                                                {result ? (
+                                                    <Table>
+                                                        <TableHeader>
+                                                            <TableRow>
+                                                                <TableHead className="w-[25px] p-1 text-xxs h-6">Prêmio</TableHead>
+                                                                <TableHead className="p-1 text-xxs h-6">Número</TableHead>
+                                                                <TableHead className="text-right p-1 text-xxs h-6">Grupo</TableHead>
                                                             </TableRow>
-                                                        ))}
-                                                    </TableBody>
-                                                </Table>
-                                            ) : (
-                                                <div className="flex items-center justify-center h-full text-sm text-muted-foreground p-4">
-                                                    Aguardando resultado...
-                                                </div>
-                                            )}
-                                            </CardContent>
-                                        </Card>
-                                    )
-                                })}
-                            </div>
-                        </TabsContent>
-                    ))}
-                </Tabs>
+                                                        </TableHeader>
+                                                        <TableBody>
+                                                            {result.prizes.map((prize) => (
+                                                                <TableRow key={prize.prize}>
+                                                                    <TableCell className="p-1 text-xxs font-medium">{prize.prize}º</TableCell>
+                                                                    <TableCell className="p-1 text-xxs font-mono">{prize.number}</TableCell>
+                                                                    <TableCell className="text-right p-1 text-xxs">
+                                                                    <div className="flex items-center gap-1 justify-end">
+                                                                            <span>{String(prize.group).padStart(2, '0')}</span>
+                                                                            <PawPrint className="h-3 w-3 text-primary"/>
+                                                                        </div>
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            ))}
+                                                        </TableBody>
+                                                    </Table>
+                                                ) : (
+                                                    <div className="flex items-center justify-center h-full text-sm text-muted-foreground p-4">
+                                                        Aguardando resultado...
+                                                    </div>
+                                                )}
+                                                </CardContent>
+                                            </Card>
+                                        )
+                                    })}
+                                </div>
+                            </TabsContent>
+                        ))}
+                    </Tabs>
+                ) : (
+                    <div className="text-center text-muted-foreground py-16">
+                        Nenhuma loteria encontrada.
+                    </div>
+                )}
            </div>
         </section>
 
