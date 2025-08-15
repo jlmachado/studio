@@ -45,7 +45,7 @@ function NewBetForm() {
   const [betTypes, setBetTypes] = useState<BetType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [selectedContests, setSelectedContests] = useState<Map<string, {lotteryName: string, contest: Contest}>>(new Map());
+  const [selectedContests, setSelectedContests] = useState<Map<string, { lotteryId: string, lotteryName: string, contest: Contest }>>(new Map());
   const [betType, setBetType] = useState('');
   const [prizeRange, setPrizeRange] = useState('');
   
@@ -86,7 +86,7 @@ function NewBetForm() {
     const contestKey = `${lotteryId}-${contest.id}`;
 
     if (checked) {
-        newSelection.set(contestKey, { lotteryName, contest });
+        newSelection.set(contestKey, { lotteryId, lotteryName, contest });
     } else {
         newSelection.delete(contestKey);
     }
@@ -235,10 +235,10 @@ function NewBetForm() {
         const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
 
         numbers.forEach(numberLine => {
-            selectedContests.forEach(({ lotteryName, contest }) => {
+            selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
                 const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
                     userId: user.id,
-                    lotteryId: contest.id.split('-')[1], // a bit hacky, assumes format
+                    lotteryId: lotteryId,
                     lotteryName: lotteryName,
                     contestId: contest.id,
                     contestName: contest.name,
