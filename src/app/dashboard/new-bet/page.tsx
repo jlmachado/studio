@@ -60,7 +60,13 @@ function NewBetForm() {
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     } else {
+        toast({
+            title: "Acesso Negado",
+            description: "Você precisa estar logado para fazer uma aposta. Redirecionando...",
+            variant: "destructive"
+        });
         router.push('/login');
+        return;
     }
     async function fetchData() {
         setIsLoading(true);
@@ -73,7 +79,7 @@ function NewBetForm() {
         setIsLoading(false);
     }
     fetchData();
-  }, [router]);
+  }, [router, toast]);
 
   const handleContestSelection = (checked: boolean, lotteryId: string, lotteryName: string, contest: Contest) => {
     const newSelection = new Map(selectedContests);
@@ -263,7 +269,7 @@ function NewBetForm() {
 
     } catch(error) {
         console.error(error);
-        toast({ title: "Erro ao Salvar Aposta", description: "Ocorreu um erro. Tente novamente.", variant: "destructive" });
+        toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
     }
   };
   

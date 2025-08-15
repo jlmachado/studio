@@ -93,7 +93,6 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
 // --- Lottery Functions ---
 const lotteriesCollection = collection(db, LOTTERIES_COLLECTION);
 
-
 const defaultLotteries: Omit<Lottery, 'id'>[] = [
     {
         name: "Loteria do Rio",
@@ -235,6 +234,17 @@ export async function getResults(): Promise<Result[]> {
 const betsCollection = collection(db, BETS_COLLECTION);
 
 export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
+    if (!betsToSave || betsToSave.length === 0) {
+        throw new Error("Nenhuma aposta para salvar.");
+    }
+    const firstBet = betsToSave[0];
+    const userRef = doc(db, 'users', firstBet.userId);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+        throw new Error("Usuário não autenticado ou inválido. Aposta não pode ser registrada.");
+    }
+
     const pouleId = `POULE-${Date.now()}-${generateId(6)}`;
     const createdAt = new Date();
     
