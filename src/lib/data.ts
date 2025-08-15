@@ -12,6 +12,11 @@ const settingsDocRef = doc(db, SETTINGS_COLLECTION, SITE_CONFIG_DOC_ID);
 // --- Cached Site Config ---
 let siteConfigCache: any = null;
 
+// Function to invalidate the cache when settings are updated
+const invalidateSiteConfigCache = () => {
+    siteConfigCache = null;
+};
+
 const getSiteConfig = async (): Promise<any> => {
     // Return from cache if available
     if (siteConfigCache) {
@@ -23,23 +28,31 @@ const getSiteConfig = async (): Promise<any> => {
         if (docSnap.exists()) {
             siteConfigCache = docSnap.data();
             return siteConfigCache;
+        } else {
+             // The document doesn't exist, so create it with default values.
+            const defaultConfig = {
+                dischargeThreshold: 1000,
+                homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
+                appLogoUrl: null 
+            };
+            await setDoc(settingsDocRef, defaultConfig);
+            siteConfigCache = defaultConfig;
+            console.log("Created default site config in Firestore.");
+            return siteConfigCache;
         }
     } catch (error) {
-        console.error("Error fetching site config:", error);
+        console.error("Error fetching or creating site config:", error);
     }
     
-    // Default config if nothing is in the database or there was an error
+    // Fallback default config if there was an error
     return {
         dischargeThreshold: 1000,
-        homepageCarouselImages: ['https://storage.googleapis.com/monorepo-source-images/d8959957-4589-4c8d-a262-6323a633282b/a658444a-a035-432d-93d3-3c915f719b22.png'],
+        homepageCarouselImages: [],
         appLogoUrl: null 
     };
 };
 
-// Function to invalidate the cache when settings are updated
-const invalidateSiteConfigCache = () => {
-    siteConfigCache = null;
-};
+
 
 
 export const getLogo = async (): Promise<string | null> => {
@@ -65,7 +78,7 @@ export const getDischargeThreshold = async (): Promise<number> => {
 
 export const getHomepageImages = async (): Promise<string[]> => {
     const config = await getSiteConfig();
-    return config.homepageCarouselImages;
+    return config.homepageCarouselImages || [];
 };
 
 export const addHomepageImage = async (imageUrl: string): Promise<void> => {
@@ -297,3 +310,5 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
+    
