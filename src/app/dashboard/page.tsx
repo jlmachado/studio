@@ -24,15 +24,21 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Result, Lottery } from '@/lib/types';
+import { Result, Lottery, User } from '@/lib/types';
 
 export default function DashboardPage() {
+    const [user, setUser] = useState<User | null>(null);
     const [formattedDate, setFormattedDate] = useState('');
     const [results, setResults] = useState<Result[]>([]);
     const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
+        const storedUser = sessionStorage.getItem('user');
+        if (storedUser) {
+            setUser(JSON.parse(storedUser));
+        }
+
         setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(new Date()));
         
         async function fetchData() {
@@ -141,6 +147,7 @@ export default function DashboardPage() {
              </div>
         )}
       </section>
+      {user?.role !== 'cambista' && (
         <Card>
             <CardHeader className='p-4'>
                 <CardTitle className="flex items-center gap-2 text-xl">
@@ -160,6 +167,7 @@ export default function DashboardPage() {
                 </div>
             </CardContent>
         </Card>
+      )}
     </div>
   );
 }
