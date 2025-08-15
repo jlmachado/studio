@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { getAvailableBetTypes, saveBet, getLotteries } from '@/lib/data';
-import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2 } from 'lucide-react';
+import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { User, Bet, Contest, Lottery, BetType } from '@/lib/types';
 import { updateUserBalance } from '@/lib/auth';
@@ -18,6 +18,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 const prizeRanges = [
     { value: '1', label: '1º' },
@@ -54,6 +56,9 @@ function NewBetForm() {
   const [inputValue, setInputValue] = useState('');
 
   const [amount, setAmount] = useState('');
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
@@ -176,10 +181,105 @@ function NewBetForm() {
         setNumbers(numbers.filter((_, index) => index !== indexToRemove));
     };
 
+    const generatePouleText = (pouleId: string) => {
+        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+        
+        let text = `*BET-LOTERIA - Poule ${pouleId}*\n`;
+        text += `*Data:* ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())}\n`;
+        text += '---------------------------------\n';
+        
+        selectedContests.forEach(({ lotteryName, contest }) => {
+            text += `*Loteria:* ${lotteryName} - ${contest.name} (${contest.time})\n`;
+        });
+        
+        text += '---------------------------------\n';
+        numbers.forEach(number => {
+            text += `*Aposta:* ${selectedBetTypeInfo?.label} | ${number} | ${prizeRange}º | Valor: ${amount}\n`;
+        });
+        text += '---------------------------------\n';
+        text += `*Valor Total:* ${totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n`;
+        text += 'Boa Sorte!';
+
+        return encodeURIComponent(text);
+    };
+
+
+  const handleFinalizeBet = async (shareViaWhatsapp: boolean = false) => {
+    setIsSubmitting(true);
+
+    if (!user) {
+        toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
+        setIsSubmitting(false);
+        return;
+    }
+    
+    const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
+    const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+
+    const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
+    const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
+
+    numbers.forEach(numberLine => {
+        selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
+            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
+                userId: user.id,
+                lotteryId: lotteryId,
+                lotteryName: lotteryName,
+                contestId: contest.id,
+                contestName: contest.name,
+                contestTime: contest.time,
+                betType: selectedBetTypeInfo!.label,
+                prizeRange,
+                numbers: numberLine.trim().replace(/\s+/g, ','),
+                amount: amountPerBet,
+            };
+            betsToSave.push(newBetData);
+        });
+    });
+        
+    try {
+        const { pouleId } = await saveBet(betsToSave);
+        
+        let newBalance = user.balance ?? 0;
+        const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
+
+        if(user.role === 'cambista') {
+            const commissionAmount = totalBetAmount * ((user.commission || 0) / 100);
+            newBalance += commissionAmount;
+        } else {
+            newBalance -= totalBetAmount;
+        }
+
+        const updatedUser = await updateUserBalance(user.id, newBalance);
+        if (updatedUser) {
+            sessionStorage.setItem('user', JSON.stringify(updatedUser));
+            setUser(updatedUser);
+        }
+
+        toast({
+          title: "Aposta Realizada com Sucesso!",
+          description: `${betsToSave.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
+          variant: "default",
+        });
+        
+        if (shareViaWhatsapp) {
+            const whatsappText = generatePouleText(pouleId);
+            window.open(`https://wa.me/?text=${whatsappText}`, '_blank');
+        }
+
+        router.push('/dashboard/my-bets');
+
+    } catch(error) {
+        console.error(error);
+        toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
+        setIsSubmitting(false);
+    }
+  };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+     if (!user) {
         toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
         return;
     }
@@ -222,63 +322,15 @@ function NewBetForm() {
 
     const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
     
-    // Ignore balance check for cambista, otherwise check balance
     if (user.role !== 'cambista') {
       const currentBalance = user.balance ?? 0;
       if (currentBalance < totalBetAmount) {
           toast({ title: "Saldo Insuficiente", description: `Seu saldo de R$ ${(currentBalance).toFixed(2)} não é suficiente para a aposta total de R$ ${totalBetAmount.toFixed(2)}.`, variant: "destructive" });
           return;
       }
-    }
-    
-    try {
-        const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[] = [];
-
-        numbers.forEach(numberLine => {
-            selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
-                const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
-                    userId: user.id,
-                    lotteryId: lotteryId,
-                    lotteryName: lotteryName,
-                    contestId: contest.id,
-                    contestName: contest.name,
-                    contestTime: contest.time,
-                    betType: selectedBetTypeInfo.label,
-                    prizeRange,
-                    numbers: numberLine.trim().replace(/\s+/g, ','),
-                    amount: amountPerBet,
-                };
-                betsToSave.push(newBetData);
-            });
-        });
-        
-        const { pouleId } = await saveBet(betsToSave);
-        
-        let newBalance = user.balance ?? 0;
-        if(user.role === 'cambista') {
-            const commissionAmount = totalBetAmount * ((user.commission || 0) / 100);
-            newBalance += commissionAmount;
-        } else {
-            newBalance -= totalBetAmount;
-        }
-
-        const updatedUser = await updateUserBalance(user.id, newBalance);
-        if (updatedUser) {
-            sessionStorage.setItem('user', JSON.stringify(updatedUser));
-            setUser(updatedUser);
-        }
-
-        toast({
-          title: "Aposta Realizada com Sucesso!",
-          description: `${betsToSave.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
-          variant: "default",
-        });
-        
-        router.push('/dashboard/my-bets');
-
-    } catch(error) {
-        console.error(error);
-        toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
+      handleFinalizeBet(); // For normal users, finalize immediately
+    } else {
+      setShowConfirmDialog(true); // For cambistas, show the dialog
     }
   };
   
@@ -435,10 +487,49 @@ function NewBetForm() {
                 </Alert>
             )}
 
-            <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0 || !betType || !prizeRange || numbers.length === 0 || !amount}>
+            <Button type="submit" className="w-full font-bold text-lg" disabled={!user || selectedContests.size === 0 || !betType || !prizeRange || numbers.length === 0 || !amount || isSubmitting}>
+                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Confirmar Aposta{selectedContests.size > 1 || (numberLinesCount > 1) ? 's' : ''}
             </Button>
           </form>
+
+            <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Aposta Pronta</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Sua aposta foi configurada. O que você gostaria de fazer agora?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex-col gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowConfirmDialog(false)}
+                            disabled={isSubmitting}
+                            className='w-full'
+                        >
+                            Continuar Apostando
+                        </Button>
+                         <Button
+                            onClick={() => handleFinalizeBet(true)}
+                            disabled={isSubmitting}
+                            className='w-full bg-green-600 hover:bg-green-700'
+                        >
+                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
+                            Finalizar e Enviar via WhatsApp
+                        </Button>
+                        <AlertDialogAction
+                            onClick={() => handleFinalizeBet(false)}
+                            disabled={isSubmitting}
+                            className='w-full'
+                        >
+                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Finalizar e Gerar Poule
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
         </CardContent>
       </Card>
     </div>
@@ -452,3 +543,4 @@ export default function NewBetPage() {
         </Suspense>
     )
 }
+ 
