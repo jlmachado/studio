@@ -376,6 +376,25 @@ export async function getPrizesStats(): Promise<{ totalPrizesPaid: number }> {
 }
 
 
+/**
+ * Gets stats about all bets from Firestore.
+ * @returns An object with the total amount and count of all bets (excluding cancelled).
+ */
+export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBetsCount: number }> {
+    const q = query(betsCollection, where('status', '!=', 'cancelled'));
+    const querySnapshot = await getDocs(q);
+
+    let totalBetsValue = 0;
+    querySnapshot.forEach(doc => {
+        totalBetsValue += (doc.data().amount || 0);
+    });
+
+    const totalBetsCount = querySnapshot.size;
+
+    return { totalBetsValue, totalBetsCount };
+}
+
+
 // --- Transactions Functions ---
 const transactionsCollection = collection(db, TRANSACTIONS_COLLECTION);
 
