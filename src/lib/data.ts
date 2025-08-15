@@ -487,41 +487,49 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
 
 /**
  * Gets a financial report for a specific user (cambista) within a date range.
+ * This function fetches all bets for the user and filters them in memory.
  * @returns An object with total bets, prizes, commission, and balance.
  */
-export async function getFinancialReport(userId: string, startDateInput: Date, endDateInput: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
+export async function getFinancialReport(userId: string, startDate: Date, endDate: Date): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
     const user = await getUsers([userId]).then(users => users[0]);
     if (!user || user.role !== 'cambista' || user.commission === undefined) {
         throw new Error("Usuário não é um cambista válido ou não possui comissão definida.");
     }
     
+    // 1. Fetch all bets from the user, reusing the existing function.
     const allUserBets = await getBetsByUserId(userId);
 
+    // 2. Filter the bets by the selected date range in the code.
+    const start = new Date(startDate);
+    start.setHours(0, 0, 0, 0);
+
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
+    
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
-        
-        const start = new Date(startDateInput);
-        start.setHours(0, 0, 0, 0);
-
-        const end = new Date(endDateInput);
-        end.setHours(23, 59, 59, 999);
-
         return betDate >= start && betDate <= end;
     });
 
+    // 3. Calculate totals from the filtered bets.
     let totalBets = 0;
     let totalPrizes = 0;
     
     betsInPeriod.forEach(bet => {
+        // Only include non-cancelled bets in the total amount wagered.
         if (bet.status !== 'cancelled') {
             totalBets += bet.amount;
-            if (bet.status === 'won') {
-                totalPrizes += bet.prize || 0;
-            }
+        }
+        // If the bet was a winner, add the prize to the total prizes.
+        if (bet.status === 'won') {
+            totalPrizes += bet.prize || 0;
         }
     });
 
-    const totalCommission = user.balance; // Using current commission balance as requested
+    // 4. Get the current commission balance.
+    const totalCommission = user.balance;
+
+    // 5. Calculate the final balance for the house.
     const balance = totalBets - totalPrizes - totalCommission;
 
     return {
