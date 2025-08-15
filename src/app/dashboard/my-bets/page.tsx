@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2, Trash2, Award, XCircle } from "lucide-react";
+import { Ticket, Calendar, Clock, CircleDollarSign, Tag, Hash, Ban, CheckCircle, AlertTriangle, MoreVertical, Printer, Share2, Loader2, Trash2, Award, XCircle, Percent } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Bet } from "@/lib/types";
 import { getBetsByUserId, cancelBet } from "@/lib/data";
@@ -158,6 +158,9 @@ Boa Sorte!
                   <TableHead>Aposta</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
+                  {(user?.role === 'admin' || user?.role === 'cambista') && (
+                        <TableHead className="text-right">Comissão</TableHead>
+                   )}
                   <TableHead className="text-right">Prêmio</TableHead>
                    {(user?.role === 'admin' || user?.role === 'cambista') && (
                         <TableHead className="text-center">Ações</TableHead>
@@ -210,6 +213,14 @@ Boa Sorte!
                                     <span>{bet.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                                 </div>
                             </TableCell>
+                            {(user?.role === 'admin' || user?.role === 'cambista') && (
+                                <TableCell className="text-right font-mono text-blue-400">
+                                    <div className="flex items-center justify-end gap-1">
+                                        <Percent className="h-3 w-3" />
+                                        <span>{(bet.commissionAmount ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                                    </div>
+                                </TableCell>
+                            )}
                             <TableCell className="text-right font-bold text-primary font-mono">
                                 {bet.prize && bet.prize > 0 ? bet.prize.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '-'}
                             </TableCell>
