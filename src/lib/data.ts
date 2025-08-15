@@ -354,6 +354,28 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
     return { bets, totalAmount };
 }
 
+/**
+ * Gets stats about paid prizes from Firestore.
+ * @returns An object with the total amount of prizes paid.
+ */
+export async function getPrizesStats(): Promise<{ totalPrizesPaid: number }> {
+    const allBetTypes = await getAvailableBetTypes();
+    const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
+
+    const wonBetsQuery = query(betsCollection, where('status', '==', 'won'));
+    const wonBetsSnapshot = await getDocs(wonBetsQuery);
+
+    let totalPrizesPaid = 0;
+    wonBetsSnapshot.forEach(doc => {
+        const bet = doc.data() as Bet;
+        const multiplier = betTypeMap.get(bet.betType) || 0;
+        totalPrizesPaid += bet.amount * multiplier;
+    });
+
+    return { totalPrizesPaid };
+}
+
+
 // --- Transactions Functions ---
 const transactionsCollection = collection(db, TRANSACTIONS_COLLECTION);
 

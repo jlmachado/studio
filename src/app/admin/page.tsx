@@ -4,9 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award } from "lucide-react";
 import { getUsers, getUserStats } from "@/lib/auth";
-import { getAllBets, getDischargeThreshold, getDischargedBets } from "@/lib/data";
+import { getAllBets, getDischargeThreshold, getDischargedBets, getPrizesStats } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,6 +61,7 @@ export default function AdminPage() {
     const [totalUserBalance, setTotalUserBalance] = useState(0);
     const [totalClients, setTotalClients] = useState(0);
     const [totalCambistas, setTotalCambistas] = useState(0);
+    const [totalPrizesPaid, setTotalPrizesPaid] = useState(0);
     
     const refreshData = async () => {
         setIsLoading(prev => ({ ...prev, stats: true, bets: true, users: true }));
@@ -69,14 +70,17 @@ export default function AdminPage() {
             const statsPromise = getUserStats();
             const thresholdPromise = getDischargeThreshold();
             const dischargedPromise = getDischargedBets();
+            const prizesPromise = getPrizesStats();
 
-            const [stats, threshold, dischargedData] = await Promise.all([statsPromise, thresholdPromise, dischargedPromise]);
+
+            const [stats, threshold, dischargedData, prizesData] = await Promise.all([statsPromise, thresholdPromise, dischargedPromise, prizesPromise]);
             
             setTotalClients(stats.totalClients);
             setTotalCambistas(stats.totalCambistas);
             setTotalUserBalance(stats.totalUserBalance);
             setDischargeThreshold(threshold);
             setTotalDischargedAmount(dischargedData.totalAmount);
+            setTotalPrizesPaid(prizesData.totalPrizesPaid);
             
             setIsLoading(prev => ({ ...prev, stats: false }));
 
@@ -122,12 +126,19 @@ export default function AdminPage() {
         <DischargeModal currentThreshold={dischargeThreshold} onThresholdUpdate={refreshData} />
       </div>
 
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <StatCard 
                 title="Saldo da Banca"
                 value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Landmark}
                 description="Caixa atual do sistema"
+                isLoading={isLoading.stats}
+            />
+             <StatCard 
+                title="Total de Prêmios"
+                value={totalPrizesPaid.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                icon={Award}
+                description="Total de prêmios pagos"
                 isLoading={isLoading.stats}
             />
              <StatCard 
