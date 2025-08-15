@@ -144,7 +144,7 @@ export async function getUsers(ids?: string[]): Promise<User[]> {
  * @returns An object with counts and total balance.
  */
 export async function getUserStats(): Promise<{ totalClients: number, totalCambistas: number, totalUserBalance: number }> {
-    const clientsQuery = query(usersCollection, where('role', '==', 'user'));
+    const clientsQuery = query(usersCollection, where('role', 'in', ['user', 'admin']));
     const cambistasQuery = query(usersCollection, where('role', '==', 'cambista'));
     
     // Using getCountFromServer is much faster than fetching all documents.
