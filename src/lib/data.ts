@@ -317,6 +317,37 @@ export async function getBetsByUserId(userId: string): Promise<Bet[]> {
     return bets.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
+export async function getBetsByPouleId(pouleId: string): Promise<{ bets: (Bet & { prize?: number })[], totalPrize: number }> {
+    const q = query(betsCollection, where("pouleId", "==", pouleId));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        throw new Error("Nenhuma aposta encontrada com este número de poule.");
+    }
+
+    const allBetTypes = await getAvailableBetTypes();
+    const betTypeMap = new Map(allBetTypes.map(bt => [bt.label, bt.multiplier]));
+
+    let totalPrize = 0;
+    const bets = querySnapshot.docs.map(doc => {
+        const data = doc.data() as Bet;
+        let prize = 0;
+        if (data.status === 'won') {
+            const multiplier = betTypeMap.get(data.betType) || 0;
+            prize = data.amount * multiplier;
+            totalPrize += prize;
+        }
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: data.createdAt.toDate(),
+            prize 
+        };
+    });
+
+    return { bets, totalPrize };
+}
+
 export async function getAllBets(count: number = 5): Promise<Bet[]> {
     const q = query(betsCollection, orderBy("createdAt", "desc"), limit(count));
     const querySnapshot = await getDocs(q);
