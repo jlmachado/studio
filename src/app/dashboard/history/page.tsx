@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Transaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -43,13 +43,20 @@ const getTransactionMetadata = (transaction: Transaction) => {
 export default function HistoryPage() {
   const [user, setUser] = useState<User | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
     if (storedUser) {
       const parsedUser: User = JSON.parse(storedUser);
       setUser(parsedUser);
-      getTransactionsByUserId(parsedUser.id).then(setTransactions);
+      setIsLoading(true);
+      getTransactionsByUserId(parsedUser.id).then(data => {
+        setTransactions(data);
+        setIsLoading(false);
+      });
+    } else {
+        setIsLoading(false);
     }
   }, []);
   
@@ -75,7 +82,11 @@ export default function HistoryPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {transactions.length > 0 ? (
+          {isLoading ? (
+             <div className="flex justify-center items-center py-8">
+                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             </div>
+          ) : transactions.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
