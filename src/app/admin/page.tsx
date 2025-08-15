@@ -23,11 +23,17 @@ const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { 
             </CardHeader>
             <CardContent>
                 {isLoading ? (
-                    <Skeleton className="h-8 w-3/4" />
+                    <>
+                        <Skeleton className="h-8 w-3/4 mb-1" />
+                        <Skeleton className="h-3 w-1/2" />
+                    </>
                 ) : (
-                    <div className="text-2xl font-bold">{value}</div>
+                    <>
+                        <div className="text-2xl font-bold">{value}</div>
+                        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                    </>
                 )}
-                {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                
             </CardContent>
         </Card>
     );
@@ -41,7 +47,10 @@ const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { 
 
 
 export default function AdminPage() {
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState({
+        stats: true,
+        bets: true,
+    });
     const [allBets, setAllBets] = useState<Bet[]>([]);
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [dischargeThreshold, setDischargeThreshold] = useState(0);
@@ -49,23 +58,30 @@ export default function AdminPage() {
     const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
     
     const refreshData = async () => {
-        setIsLoading(true);
+        setIsLoading(prev => ({ ...prev, stats: true, bets: true }));
          try {
-            const bets = await getAllBets();
-            const users = await getUsers();
-            const threshold = await getDischargeThreshold();
-            const discharged = await getDischargedBets();
+            // Fetch stats data
+            const usersPromise = getUsers();
+            const thresholdPromise = getDischargeThreshold();
+            const dischargedPromise = getDischargedBets();
 
-            setAllBets(bets);
+            const [users, threshold, discharged] = await Promise.all([usersPromise, thresholdPromise, dischargedPromise]);
+            
             setAllUsers(users.filter(u => u.role !== 'discharge'));
             setDischargeThreshold(threshold);
             setDischargedBets(discharged);
             setUserMap(new Map(users.map(u => [u.id, u])));
+            setIsLoading(prev => ({ ...prev, stats: false }));
+
+            // Fetch bets data separately
+            const bets = await getAllBets();
+            setAllBets(bets);
+            setIsLoading(prev => ({ ...prev, bets: false }));
+
          } catch (error) {
             console.error("Failed to refresh admin data:", error);
             // Optionally, show a toast to the user
-         } finally {
-            setIsLoading(false);
+             setIsLoading({ stats: false, bets: false });
          }
     }
 
@@ -75,7 +91,7 @@ export default function AdminPage() {
 
     const totalUserBalance = allUsers.reduce((acc, user) => acc + user.balance, 0);
     const totalUsers = allUsers.length;
-    const totalCambistas = allUsers.filter(u => u.role === 'admin').length; 
+    const totalCambistas = allUsers.filter(u => u.role === 'cambista').length; 
     const totalDischargedAmount = dischargedBets.reduce((acc, bet) => acc + bet.amount, 0);
 
     const bankBalance = 50000; 
@@ -101,14 +117,14 @@ export default function AdminPage() {
                 value={bankBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Landmark}
                 description="Caixa atual do sistema"
-                isLoading={isLoading}
+                isLoading={isLoading.stats}
             />
              <StatCard 
                 title="Saldo Total de Usuários"
                 value={totalUserBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={Wallet}
                  description="Soma do saldo em todas as contas"
-                 isLoading={isLoading}
+                 isLoading={isLoading.stats}
             />
              <StatCard 
                 title="Total em Descarga"
@@ -116,7 +132,7 @@ export default function AdminPage() {
                 icon={SendToBack}
                 description="Soma das apostas descarregadas"
                 href="/descarga"
-                isLoading={isLoading}
+                isLoading={isLoading.stats}
             />
             <StatCard 
                 title="Usuários Ativos"
@@ -124,7 +140,7 @@ export default function AdminPage() {
                 icon={Users}
                  description="Total de contas registradas"
                  href="/admin/users"
-                 isLoading={isLoading}
+                 isLoading={isLoading.stats}
             />
              <StatCard 
                 title="Total de Cambistas"
@@ -132,7 +148,7 @@ export default function AdminPage() {
                 icon={Shield}
                 description="Total de administradores"
                 href="/admin/users"
-                isLoading={isLoading}
+                isLoading={isLoading.stats}
             />
        </div>
 
@@ -187,7 +203,7 @@ export default function AdminPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-           {isLoading ? (
+           {isLoading.bets ? (
              <div className="flex justify-center items-center py-8">
                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
              </div>
