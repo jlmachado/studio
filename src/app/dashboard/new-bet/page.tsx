@@ -354,7 +354,11 @@ function NewBetForm() {
             const tempNode = document.createElement('div');
             tempNode.innerHTML = slipHtml;
             document.body.appendChild(tempNode);
-            const dataUrl = await toImage.toPng(tempNode.firstChild as HTMLElement, {
+            const slipElement = tempNode.querySelector('div');
+            if (!slipElement) {
+                throw new Error("Could not find slip element to render.");
+            }
+            const dataUrl = await toImage.toPng(slipElement, {
                 quality: 1,
                 backgroundColor: '#ffffff'
             });
