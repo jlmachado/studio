@@ -1,4 +1,5 @@
 
+
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
@@ -655,7 +656,7 @@ export async function getPrizesStats(): Promise<{ totalPrizesPaid: number }> {
  * @returns An object with the total amount and count of all bets (excluding cancelled).
  */
 export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBetsCount: number }> {
-    const q = query(betsCollection, where('status', 'not-in', ['cancelled', 'discharged']));
+    const q = query(betsCollection, where('status', 'in', ['active', 'won', 'lost']));
     const querySnapshot = await getDocs(q);
 
     let totalBetsValue = 0;
@@ -793,10 +794,7 @@ export async function resetSystemData(): Promise<void> {
             // Reset all user balances
             const usersSnapshot = await getDocs(usersRef);
             usersSnapshot.forEach(userDoc => {
-                // Do not reset the balance for the 'discharge' user
-                if (userDoc.data().role !== 'discharge') {
-                    transaction.update(userDoc.ref, { balance: 0 });
-                }
+                transaction.update(userDoc.ref, { balance: 0 });
             });
         });
         console.log("System data has been reset successfully.");

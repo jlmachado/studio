@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -34,7 +35,7 @@ function DangerousActionsCard() {
             await resetSystemData();
             toast({
                 title: "Sistema Resetado!",
-                description: "Todas as apostas e resultados foram apagados e os saldos dos usuários foram zerados."
+                description: "Todas as apostas e resultados foram apagados e os saldos de todos os usuários (incluindo descarga) foram zerados."
             });
         } catch (error: any) {
             toast({
@@ -63,7 +64,7 @@ function DangerousActionsCard() {
             <CardContent>
                 <Label>Limpar Dados do Sistema</Label>
                 <p className="text-sm text-muted-foreground mb-2">
-                    Esta ação irá apagar permanentemente todas as apostas e resultados do sistema. O saldo de todos os usuários (exceto o saldo de descarga) será zerado.
+                    Esta ação irá apagar permanentemente todas as apostas, resultados e zerará o saldo de todos os usuários (incluindo a conta de descarga).
                 </p>
                  <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <AlertDialogTrigger asChild>
@@ -73,7 +74,7 @@ function DangerousActionsCard() {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Esta ação é irreversível. Todas as apostas, resultados e o histórico financeiro serão apagados. Os saldos dos usuários serão zerados. Para confirmar, digite <strong>LIMPAR</strong> no campo abaixo.
+                                Esta ação é irreversível. Todas as apostas, resultados e o histórico financeiro (incluindo o saldo de descarga) serão apagados. Para confirmar, digite <strong>LIMPAR</strong> no campo abaixo.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <Input 
