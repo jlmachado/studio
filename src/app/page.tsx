@@ -15,10 +15,11 @@ import { Result, Lottery } from '@/lib/types';
 import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
+import { Input } from '@/components/ui/input';
 
 
 export default function HomePage() {
-    const [formattedDate, setFormattedDate] = useState('');
+    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [results, setResults] = useState<Result[]>([]);
     const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [carouselImages, setCarouselImages] = useState<string[]>([]);
@@ -27,14 +28,11 @@ export default function HomePage() {
 
 
     useEffect(() => {
-        const date = new Date();
-        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(date));
-        
         async function fetchData() {
             setIsLoading(true);
             try {
                 const [fetchedResults, fetchedImages, fetchedLotteries] = await Promise.all([
-                    getResults(),
+                    getResults(selectedDate),
                     getHomepageImages(),
                     getLotteries()
                 ]);
@@ -49,7 +47,7 @@ export default function HomePage() {
         }
         
         fetchData();
-    }, []);
+    }, [selectedDate]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -133,19 +131,24 @@ export default function HomePage() {
 
         <section className="w-full py-12 md:py-24 lg:py-32">
            <div className="container px-4 md:px-6">
-                 <div className="flex items-center justify-between mb-4">
+                 <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
                     <h2 className="text-3xl font-bold font-headline text-primary">
-                        Resultados do Dia
+                        Resultados
                     </h2>
-                    <span className='text-muted-foreground'>{formattedDate}</span>
+                    <Input
+                        type="date"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="w-full sm:w-auto"
+                    />
                 </div>
                 {isLoading ? (
                      <div className="flex justify-center items-center py-16">
                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
                      </div>
                 ) : lotteries.length > 0 ? (
-                    <Tabs defaultValue={lotteries[0].id} className="w-full">
-                        <TabsList className="grid w-full grid-cols-3">
+                    <Tabs defaultValue={lotteries[0]?.id} className="w-full">
+                        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                             {lotteries.map((lottery) => (
                                 <TabsTrigger key={lottery.id} value={lottery.id}>{lottery.name}</TabsTrigger>
                             ))}
@@ -154,7 +157,7 @@ export default function HomePage() {
                             <TabsContent key={lottery.id} value={lottery.id}>
                                 <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                                     {lottery.contests.map((contest) => {
-                                        const result = results.find(r => r.contestId === contest.id);
+                                        const result = results.find(r => r.contestId === contest.id && r.lotteryId === lottery.id);
                                         return (
                                             <Card key={contest.id} className="flex flex-col">
                                                 <CardHeader className="flex-row items-center justify-between p-2">

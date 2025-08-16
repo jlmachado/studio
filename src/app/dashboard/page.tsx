@@ -25,10 +25,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { Result, Lottery, User } from '@/lib/types';
+import { Input } from '@/components/ui/input';
 
 export default function DashboardPage() {
     const [user, setUser] = useState<User | null>(null);
-    const [formattedDate, setFormattedDate] = useState('');
+    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [results, setResults] = useState<Result[]>([]);
     const [lotteries, setLotteries] = useState<Lottery[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -38,13 +39,11 @@ export default function DashboardPage() {
         if (storedUser) {
             setUser(JSON.parse(storedUser));
         }
-
-        setFormattedDate(new Intl.DateTimeFormat('pt-BR').format(new Date()));
         
         async function fetchData() {
             setIsLoading(true);
             const [fetchedResults, fetchedLotteries] = await Promise.all([
-                getResults(),
+                getResults(selectedDate),
                 getLotteries()
             ]);
             setResults(fetchedResults);
@@ -52,7 +51,7 @@ export default function DashboardPage() {
             setIsLoading(false);
         }
         fetchData();
-    }, []);
+    }, [selectedDate]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,19 +72,24 @@ export default function DashboardPage() {
         </CardContent>
      </Card>
       <section>
-         <div className="flex items-center justify-between mb-4">
+         <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
             <h2 className="text-3xl font-bold font-headline text-primary">
-                Resultados do Dia
+                Resultados
             </h2>
-            <span className='text-muted-foreground'>{formattedDate}</span>
+            <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="w-full sm:w-auto"
+            />
         </div>
         {isLoading ? (
              <div className="flex justify-center items-center py-16">
                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
              </div>
         ) : lotteries.length > 0 ? (
-            <Tabs defaultValue={lotteries[0].id} className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+            <Tabs defaultValue={lotteries[0]?.id} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {lotteries.map((lottery) => (
                         <TabsTrigger key={lottery.id} value={lottery.id}>{lottery.name}</TabsTrigger>
                     ))}
@@ -94,7 +98,7 @@ export default function DashboardPage() {
                     <TabsContent key={lottery.id} value={lottery.id}>
                         <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                             {lottery.contests.map((contest) => {
-                                const result = results.find(r => r.contestId === contest.id);
+                                const result = results.find(r => r.contestId === contest.id && r.lotteryId === lottery.id);
                                 return (
                                     <Card key={contest.id} className="flex flex-col">
                                         <CardHeader className="flex-row items-center justify-between p-2">

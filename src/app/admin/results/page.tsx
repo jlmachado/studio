@@ -22,6 +22,7 @@ export default function ResultsPage() {
   const [prizes, setPrizes] = useState<string[]>(Array(5).fill(''));
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLoadingLotteries, setIsLoadingLotteries] = useState(true);
+  const [resultDate, setResultDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
     async function fetchData() {
@@ -76,9 +77,10 @@ export default function ResultsPage() {
     
     // In a real app, this would be a more robust server action.
     try {
-        const newResult: Result = {
+        const newResult: Omit<Result, 'id'> = {
             lotteryId: selectedLottery,
             contestId: selectedContest,
+            date: resultDate,
             prizes: prizes.map((num, index) => ({
                 prize: index + 1,
                 number: num,
@@ -134,6 +136,16 @@ export default function ResultsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-8">
+             <div className="space-y-2">
+              <Label htmlFor="resultDate">Data do Resultado</Label>
+              <Input
+                id="resultDate"
+                type="date"
+                value={resultDate}
+                onChange={(e) => setResultDate(e.target.value)}
+                required
+              />
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="lottery">Loteria</Label>

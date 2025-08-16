@@ -47,6 +47,7 @@ export type Result = {
   id?: string; // Firestore document ID
   lotteryId: string;
   contestId: string;
+  date: string; // YYYY-MM-DD
   prizes: Prize[];
 };
 

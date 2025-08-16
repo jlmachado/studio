@@ -237,13 +237,19 @@ export const getAvailableBetTypes = async (): Promise<BetType[]> => {
 // --- Results Functions ---
 const resultsCollection = collection(db, RESULTS_COLLECTION);
 export async function addResult(newResult: Omit<Result, 'id'>) {
-    const resultDocRef = doc(resultsCollection, newResult.contestId);
+    const resultDocRef = doc(resultsCollection); // Create a new doc with a random ID
     await setDoc(resultDocRef, newResult);
     // In a real app, you'd also process winning bets here.
 }
 
-export async function getResults(): Promise<Result[]> {
-    const querySnapshot = await getDocs(resultsCollection);
+export async function getResults(date?: string): Promise<Result[]> {
+    let q;
+    if(date) {
+        q = query(resultsCollection, where("date", "==", date));
+    } else {
+        q = query(resultsCollection);
+    }
+    const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
 }
 
