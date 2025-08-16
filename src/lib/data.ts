@@ -656,7 +656,7 @@ export async function getPrizesStats(): Promise<{ totalPrizesPaid: number }> {
  * @returns An object with the total amount and count of all bets (excluding cancelled).
  */
 export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBetsCount: number }> {
-    const q = query(betsCollection, where('status', '!=', 'cancelled'));
+    const q = query(betsCollection, where('status', 'not-in', ['cancelled', 'discharged']));
     const querySnapshot = await getDocs(q);
 
     let totalBetsValue = 0;
