@@ -238,16 +238,110 @@ export const getAvailableBetTypes = async (): Promise<BetType[]> => {
 const resultsCollection = collection(db, RESULTS_COLLECTION);
 export async function addResult(newResult: Omit<Result, 'id'>) {
     const resultDocRef = doc(resultsCollection); // Create a new doc with a random ID
+    
+    // 1. Save the result
     await setDoc(resultDocRef, newResult);
-    // In a real app, you'd also process winning bets here.
+
+    // 2. Find all active bets for this contest and date
+    const betsQuery = query(
+        collection(db, BETS_COLLECTION),
+        where('lotteryId', '==', newResult.lotteryId),
+        where('contestId', '==', newResult.contestId),
+        where('status', '==', 'active')
+    );
+
+    const betsSnapshot = await getDocs(betsQuery);
+    const activeBets = betsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Bet));
+    
+    if (activeBets.length === 0) {
+        console.log("No active bets found for this contest. Nothing to process.");
+        return;
+    }
+
+    const availableBetTypes = await getAvailableBetTypes();
+
+    // 3. Process each bet within a transaction
+    try {
+        await runTransaction(db, async (transaction) => {
+            for (const bet of activeBets) {
+                const betDocRef = doc(db, BETS_COLLECTION, bet.id);
+                const betTypeInfo = availableBetTypes.find(bt => bt.label === bet.betType);
+                if (!betTypeInfo) continue;
+
+                const { isWinner, prizeMultiplier } = checkWinner(bet, newResult, betTypeInfo);
+
+                if (isWinner) {
+                    const prizeAmount = bet.amount * prizeMultiplier;
+                    
+                    transaction.update(betDocRef, { status: 'won' });
+
+                    // Pay the prize to the user
+                    const userRef = doc(db, 'users', bet.userId);
+                    const userSnap = await transaction.get(userRef);
+                    if (userSnap.exists()) {
+                        const newBalance = (userSnap.data().balance || 0) + prizeAmount;
+                        transaction.update(userRef, { balance: newBalance });
+                    }
+                    
+                } else {
+                    transaction.update(betDocRef, { status: 'lost' });
+                }
+            }
+        });
+        console.log(`Processed ${activeBets.length} bets successfully.`);
+    } catch (e) {
+        console.error("Transaction failed during bet processing: ", e);
+        throw new Error("Failed to process winning bets. The result was saved, but payments failed.");
+    }
 }
+
+
+function checkWinner(bet: Bet, result: Omit<Result, 'id'>, betType: BetType): { isWinner: boolean; prizeMultiplier: number } {
+    const prizeRange = parseInt(bet.prizeRange.split('-').pop() || '1');
+    const relevantPrizes = result.prizes.slice(0, prizeRange);
+
+    switch (bet.betType) {
+        case 'Milhar':
+            return {
+                isWinner: relevantPrizes.some(p => p.number === bet.numbers),
+                prizeMultiplier: betType.multiplier,
+            };
+        case 'Centena':
+            return {
+                isWinner: relevantPrizes.some(p => p.number.slice(-3) === bet.numbers),
+                prizeMultiplier: betType.multiplier,
+            };
+        case 'Dezena':
+             return {
+                isWinner: relevantPrizes.some(p => p.number.slice(-2) === bet.numbers),
+                prizeMultiplier: betType.multiplier,
+            };
+        case 'Grupo':
+            const betGroup = parseInt(bet.numbers);
+             return {
+                isWinner: relevantPrizes.some(p => p.group === betGroup),
+                prizeMultiplier: betType.multiplier,
+            };
+        case 'Milhar e Centena':
+             const winsMilhar = relevantPrizes.some(p => p.number === bet.numbers);
+             const winsCentena = relevantPrizes.some(p => p.number.slice(-3) === bet.numbers.slice(-3));
+             return {
+                isWinner: winsMilhar || winsCentena,
+                prizeMultiplier: winsMilhar ? betType.multiplier : 600, // Hardcoded smaller prize
+             }
+        // TODO: Add logic for other complex bet types (Terno, Duque, etc.)
+        default:
+            return { isWinner: false, prizeMultiplier: 0 };
+    }
+}
+
 
 export async function getResults(date?: string): Promise<Result[]> {
     let q;
     if(date) {
         q = query(resultsCollection, where("date", "==", date));
     } else {
-        q = query(resultsCollection);
+        q = query(resultsCollection, orderBy("date", "desc"), limit(20)); // Get latest 20 if no date
     }
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Result));
@@ -608,3 +702,4 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+

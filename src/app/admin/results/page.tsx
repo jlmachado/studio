@@ -75,7 +75,6 @@ export default function ResultsPage() {
         return;
     }
     
-    // In a real app, this would be a more robust server action.
     try {
         const newResult: Omit<Result, 'id'> = {
             lotteryId: selectedLottery,
@@ -90,19 +89,17 @@ export default function ResultsPage() {
         
         await addResult(newResult);
 
-        // Simulate processing delay
-        setTimeout(() => {
-            toast({
-                title: "Resultados Processados!",
-                description: "Os prêmios foram calculados e os saldos dos ganhadores (se houver) atualizados."
-            });
-            setIsProcessing(false);
-            // Reset form
-            setSelectedLottery('');
-            setSelectedContest('');
-            setAvailableContests([]);
-            setPrizes(Array(5).fill(''));
-        }, 1500);
+        toast({
+            title: "Resultados em Processamento!",
+            description: "Os resultados foram salvos e a apuração foi iniciada em segundo plano. Os prêmios serão pagos em breve."
+        });
+        
+        // Reset form
+        setSelectedLottery('');
+        setSelectedContest('');
+        setAvailableContests([]);
+        setPrizes(Array(5).fill(''));
+
 
     } catch (error) {
         console.error(error);
@@ -111,6 +108,7 @@ export default function ResultsPage() {
             description: "Ocorreu um erro ao salvar os resultados.",
             variant: "destructive"
         });
+    } finally {
         setIsProcessing(false);
     }
   };
