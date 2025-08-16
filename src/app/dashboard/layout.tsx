@@ -63,7 +63,7 @@ export default function DashboardLayout({
         window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
 
-  }, [pathname]); // Re-check on route change if balance was updated
+  }, []);
 
   const handleInstallClick = () => {
     if (!installPrompt) {
