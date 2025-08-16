@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
@@ -7,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { User } from '@/lib/types';
+import { User, Bet } from '@/lib/types';
 import { getUsers, deleteUser } from '@/lib/auth';
-import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck, Loader2 } from 'lucide-react';
+import { getBetsByCambistaAndDateRange } from '@/lib/data';
+import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck, Loader2, History, Search, XCircle, Mail, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import {
@@ -24,6 +26,127 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+
+const CambistaReportCard = () => {
+    const { toast } = useToast();
+    const [cambistaEmail, setCambistaEmail] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [reportData, setReportData] = useState<Bet[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleGenerateReport = async () => {
+        if (!cambistaEmail || !startDate || !endDate) {
+            toast({
+                title: "Campos Incompletos",
+                description: "Por favor, preencha o e-mail do cambista e as datas.",
+                variant: "destructive"
+            });
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+        setReportData(null);
+        try {
+            const bets = await getBetsByCambistaAndDateRange(cambistaEmail, startDate, endDate);
+            setReportData(bets);
+            if(bets.length === 0) {
+                toast({
+                    title: "Nenhum resultado",
+                    description: "Nenhuma aposta encontrada para este cambista no período selecionado."
+                });
+            }
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <History />
+                    <span>Relatório de Apostas por Cambista</span>
+                </CardTitle>
+                <CardDescription>
+                    Digite o e-mail de um cambista e selecione um período para ver todas as apostas realizadas.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div className="space-y-2 lg:col-span-2">
+                        <Label htmlFor="cambista-email">Email do Cambista</Label>
+                        <div className="relative">
+                            <Input id="cambista-email" type="email" placeholder="cambista@email.com" value={cambistaEmail} onChange={(e) => setCambistaEmail(e.target.value)} className="pl-8"/>
+                             <Mail className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="start-date">Data Inicial</Label>
+                        <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="end-date">Data Final</Label>
+                        <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                    </div>
+                </div>
+                 <Button onClick={handleGenerateReport} disabled={isLoading} className="w-full md:w-auto">
+                    {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Search className="mr-2"/>}
+                    Gerar Relatório
+                </Button>
+
+                {error && (
+                     <Alert variant="destructive">
+                        <XCircle className="h-4 w-4"/>
+                        <AlertTitle>Erro</AlertTitle>
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+                {reportData && reportData.length > 0 && (
+                     <div className="border rounded-md max-h-[400px] overflow-auto">
+                         <Table>
+                            <TableHeader className="sticky top-0 bg-muted">
+                                <TableRow>
+                                    <TableHead>Data</TableHead>
+                                    <TableHead>Concurso</TableHead>
+                                    <TableHead>Aposta</TableHead>
+                                    <TableHead className="text-right">Valor</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                             <TableBody>
+                                {reportData.map((bet) => (
+                                    <TableRow key={bet.id}>
+                                         <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <Calendar className="h-4 w-4"/>
+                                                <span>{new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short'}).format(bet.createdAt as Date)}</span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>{bet.lotteryName} - {bet.contestName}</TableCell>
+                                        <TableCell>
+                                            <div className="font-semibold">{bet.betType}</div>
+                                            <div className="text-muted-foreground text-xs">{bet.numbers}</div>
+                                        </TableCell>
+                                        <TableCell className="text-right font-mono font-bold text-primary">
+                                            {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                         </Table>
+                     </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
 
 function UsersTable() {
   const searchParams = useSearchParams();
@@ -42,6 +165,8 @@ function UsersTable() {
           allUsers = allUsers.filter(user => user.role === 'user' || user.role === 'admin');
       } else if (filterRole) {
           allUsers = allUsers.filter(user => user.role === filterRole);
+      } else {
+         allUsers = allUsers.filter(user => user.role !== 'discharge');
       }
 
       setUsers(allUsers);
@@ -84,8 +209,8 @@ function UsersTable() {
     }
   };
   
-  const cardTitle = filterRole ? `Usuários: ${filterRole === 'user' ? 'Clientes' : 'Cambistas'}` : 'Todos os Usuários';
-  const cardDescription = filterRole ? `Visualizando apenas ${filterRole === 'user' ? 'clientes (usuários e admins)' : 'cambistas'}` : "Visualize e gerencie os usuários cadastrados no sistema.";
+  const cardTitle = filterRole ? `Usuários: ${filterRole === 'cambista' ? 'Cambistas' : 'Clientes'}` : 'Todos os Usuários';
+  const cardDescription = filterRole ? `Visualizando apenas ${filterRole === 'cambista' ? 'cambistas' : 'clientes (usuários e admins)'}` : "Visualize e gerencie os usuários cadastrados no sistema.";
 
 
   return (
@@ -193,6 +318,12 @@ function UsersTable() {
           )}
         </CardContent>
       </Card>
+      
+      {filterRole === 'cambista' && (
+        <div className="mt-8">
+          <CambistaReportCard />
+        </div>
+      )}
     </div>
   );
 }
