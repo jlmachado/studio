@@ -429,12 +429,13 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
     const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]));
     const querySnapshot = await getDocs(q);
     
-    let totalAmount = 0;
+    // Get the discharge user's balance, which represents the total amount at risk.
+    const dischargeUserQuery = query(collection(db, 'users'), where('role', '==', 'discharge'), limit(1));
+    const dischargeUserSnapshot = await getDocs(dischargeUserQuery);
+    const totalAmount = dischargeUserSnapshot.empty ? 0 : (dischargeUserSnapshot.docs[0].data().balance || 0);
+
     const bets = querySnapshot.docs.map(doc => {
         const data = doc.data() as Omit<Bet, 'id'>;
-        if (data.status === 'discharged') {
-            totalAmount += data.amount;
-        }
         return { 
             id: doc.id, 
             ...data, 
@@ -506,8 +507,8 @@ export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBet
  * @returns An object with the total commission amount.
  */
 export async function getCommissionStats(): Promise<{ totalCommissionPaid: number }> {
-    const betsQuery = query(betsCollection, where('status', '!=', 'cancelled'));
-    const allBetsSnapshot = await getDocs(betsQuery);
+    const allBetsQuery = query(betsCollection, where("status", "!=", "cancelled"));
+    const allBetsSnapshot = await getDocs(allBetsQuery);
 
     let totalCommissionPaid = 0;
     allBetsSnapshot.forEach(doc => {

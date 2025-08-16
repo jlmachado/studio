@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent } from "lucide-react";
 import { getUsers, getUserStats } from "@/lib/auth";
-import { getAllBets, getDischargeThreshold, getDischargedBets, getPrizesStats, getBetsStats, getCommissionStats } from "@/lib/data";
+import { getAllBets, getDischargedBets, getPrizesStats, getBetsStats, getCommissionStats } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -71,16 +71,14 @@ export default function AdminPage() {
          try {
             // Fetch stats data using optimized queries
             const statsPromise = getUserStats();
-            const thresholdPromise = getDischargeThreshold();
             const dischargedPromise = getDischargedBets();
             const prizesPromise = getPrizesStats();
             const betsStatsPromise = getBetsStats();
             const commissionPromise = getCommissionStats();
 
 
-            const [stats, threshold, dischargedData, prizesData, betsStatsData, commissionData] = await Promise.all([
+            const [stats, dischargedData, prizesData, betsStatsData, commissionData] = await Promise.all([
                 statsPromise, 
-                thresholdPromise, 
                 dischargedPromise, 
                 prizesPromise,
                 betsStatsPromise,
@@ -90,7 +88,7 @@ export default function AdminPage() {
             setTotalClients(stats.totalClients);
             setTotalCambistas(stats.totalCambistas);
             setTotalUserBalance(stats.totalUserBalance);
-            setDischargeThreshold(threshold);
+            setDischargeThreshold(dischargedData.totalAmount);
             setTotalDischargedAmount(dischargedData.totalAmount);
             setTotalPrizesPaid(prizesData.totalPrizesPaid);
             setTotalBetsValue(betsStatsData.totalBetsValue);
@@ -182,7 +180,7 @@ export default function AdminPage() {
                 title="Total em Descarga"
                 value={totalDischargedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                 icon={SendToBack}
-                description="Soma das apostas descarregadas"
+                description="Saldo atual do usuário de descarga"
                 href="/descarga"
                 isLoading={isLoading.stats}
             />
