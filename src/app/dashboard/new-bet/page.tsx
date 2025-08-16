@@ -169,7 +169,7 @@ function NewBetForm() {
         } else if (betType === 'grupo') {
             const numValue = parseInt(value);
             if (!isNaN(numValue) && numValue >= 1 && numValue <= 25) {
-                if (value.length === 2 || (value.length === 1 && e.nativeEvent instanceof InputEvent && (e.nativeEvent.inputType === "insertText" || e.nativeEvent.inputType === "insertFromPaste") && !isNaN(parseInt(e.nativeEvent.data || '')))) {
+                if (value.length === 2 && numValue >= 10) {
                      if (validateSingleBetNumber(betType, value)){
                           addNumberChip(value);
                      }
@@ -213,22 +213,96 @@ function NewBetForm() {
         });
     }
 
-    const handlePrint = (htmlContent: string) => {
-        const printWindow = window.open('', '_blank');
-        if (printWindow) {
-            printWindow.document.write(htmlContent);
-            printWindow.document.close();
-            printWindow.focus();
-            printWindow.print();
-            printWindow.close();
-        } else {
-             toast({ title: "Erro de Impressão", description: "Não foi possível abrir a janela de impressão. Verifique as permissões de pop-up do seu navegador.", variant: "destructive"});
+    const handlePrint = async () => {
+        if (!user) return;
+        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+        if (!selectedBetTypeInfo) return;
+        setIsSubmitting(true);
+        setIsGenerating(true);
+        try {
+            const { pouleId } = await saveBet(betsToSave());
+            const logoUrl = await getLogo();
+            const slipData = {
+                pouleId,
+                userName: user.name,
+                createdAt: new Date().toISOString(),
+                contests: Array.from(selectedContests.values()).map(c => `${c.lotteryName} - ${c.contest.name} (${c.contest.time})`),
+                bets: numbers.map(num => ({
+                    type: selectedBetTypeInfo!.label,
+                    prizeRange,
+                    number: num,
+                    amount: parseFloat(amount)
+                })),
+                totalAmount,
+                logoUrl: logoUrl ?? undefined,
+            };
+            const { slipHtml } = await generateBetSlip(slipData);
+
+            const printWindow = window.open('', '_blank');
+            if (printWindow) {
+                printWindow.document.write(slipHtml);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            } else {
+                toast({ title: "Erro de Impressão", description: "Não foi possível abrir a janela de impressão. Verifique as permissões de pop-up do seu navegador.", variant: "destructive" });
+            }
+
+            const updatedUser = await updateUserBalance(user.id);
+            if (updatedUser) {
+                sessionStorage.setItem('user', JSON.stringify(updatedUser));
+                setUser(updatedUser);
+            }
+             toast({
+              title: "Aposta Realizada com Sucesso!",
+              description: `${betsToSave().length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
+              variant: "default",
+            });
+
+        } catch(error) {
+            console.error(error);
+            toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
+        } finally {
+            setIsSubmitting(false);
+            setIsGenerating(false);
+            setShowConfirmDialog(false);
         }
+    };
+    
+    const betsToSave = (): Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[] => {
+        if (!user) return [];
+        const bets: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[] = [];
+        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+        if (!selectedBetTypeInfo) return [];
+
+        const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
+        const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
+
+        numbers.forEach(numberLine => {
+            selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
+                const newBetData = {
+                    userId: user.id,
+                    lotteryId: lotteryId,
+                    lotteryName: lotteryName,
+                    contestId: contest.id,
+                    contestName: contest.name,
+                    contestTime: contest.time,
+                    betType: selectedBetTypeInfo!.label,
+                    prizeRange,
+                    numbers: numberLine.trim().replace(/\s+/g, ','),
+                    amount: amountPerBet,
+                };
+                bets.push(newBetData);
+            });
+        });
+        return bets;
     }
 
-  const handleFinalizeBet = async (action: 'print' | 'share' | 'none') => {
+
+  const handleFinalizeBet = async (action: 'share' | 'none') => {
     setIsSubmitting(true);
-    setIsGenerating(action === 'print' || action === 'share');
+    setIsGenerating(action === 'share');
 
     if (!user) {
         toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
@@ -236,32 +310,9 @@ function NewBetForm() {
         return;
     }
     
-    const betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[] = [];
-    const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
-
-    const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
-    const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
-
-    numbers.forEach(numberLine => {
-        selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
-            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
-                userId: user.id,
-                lotteryId: lotteryId,
-                lotteryName: lotteryName,
-                contestId: contest.id,
-                contestName: contest.name,
-                contestTime: contest.time,
-                betType: selectedBetTypeInfo!.label,
-                prizeRange,
-                numbers: numberLine.trim().replace(/\s+/g, ','),
-                amount: amountPerBet,
-            };
-            betsToSave.push(newBetData);
-        });
-    });
-        
     try {
-        const { pouleId } = await saveBet(betsToSave);
+        const apostaSalva = betsToSave();
+        const { pouleId } = await saveBet(apostaSalva);
         
         const updatedUser = await updateUserBalance(user.id);
         if (updatedUser) {
@@ -271,7 +322,7 @@ function NewBetForm() {
 
         toast({
           title: "Aposta Realizada com Sucesso!",
-          description: `${betsToSave.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
+          description: `${apostaSalva.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
           variant: "default",
         });
 
@@ -282,6 +333,7 @@ function NewBetForm() {
         
         // Generate slip for print or share
         const logoUrl = await getLogo();
+        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
         const slipData = {
             pouleId,
             userName: user.name,
@@ -298,12 +350,9 @@ function NewBetForm() {
         };
         const { slipHtml } = await generateBetSlip(slipData);
         
-        if (action === 'print') {
-            handlePrint(slipHtml);
-        } else if (action === 'share') {
+        if (action === 'share') {
             const tempNode = document.createElement('div');
             tempNode.innerHTML = slipHtml;
-            // The node must be in the DOM to be converted to an image
             document.body.appendChild(tempNode);
             const dataUrl = await toImage.toPng(tempNode.firstChild as HTMLElement, {
                 quality: 1,
@@ -469,7 +518,7 @@ function NewBetForm() {
                     </SelectTrigger>
                     <SelectContent>
                     {betTypes.map(type => (
-                        <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                        <SelectItem key={type.value} value={type.value}>{type.label} ({type.multiplier.toLocaleString('pt-BR')})</SelectItem>
                     ))}
                     </SelectContent>
                 </Select>
@@ -552,12 +601,12 @@ function NewBetForm() {
                     <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:gap-2">
                          <Button
                             variant="default"
-                            onClick={() => handleFinalizeBet('print')}
+                            onClick={handlePrint}
                             disabled={isSubmitting || isGenerating}
                             className='w-full'
                         >
-                             {(isSubmitting && !isGenerating) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer />}
-                            Finalizar e Imprimir Poule
+                             {(isSubmitting && isGenerating) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer />}
+                            Finalizar e Gerar Poule
                         </Button>
                          <Button
                             onClick={() => handleFinalizeBet('share')}
