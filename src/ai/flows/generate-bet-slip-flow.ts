@@ -49,7 +49,7 @@ const generateBetSlipFlow = ai.defineFlow(
 
     const slipHtml = `<div style="font-family: monospace; background-color: #ffffff; color: #000000; padding: 20px; width: 350px; border: 1px solid #ccc; border-radius: 8px;">
         <div style="text-align: center; margin-bottom: 15px;">
-          ${input.logoUrl ? `<img src="${input.logoUrl}" alt="Logo" style="max-height: 50px; margin-bottom: 10px;" />` : `<h1 style="font-size: 24px; font-weight: bold; margin: 0;">BET LOTERIA</h1>`}
+          <h1 style="font-size: 24px; font-weight: bold; margin: 0;">BET LOTERIA</h1>
           <p style="margin: 0; font-size: 12px;">Comprovante de Aposta</p>
         </div>
         <div style="font-size: 12px; border-bottom: 1px dashed #999; padding-bottom: 10px; margin-bottom: 10px;">
