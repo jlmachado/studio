@@ -354,15 +354,19 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     if (!betsToSave || betsToSave.length === 0) {
         throw new Error("Nenhuma aposta para salvar.");
     }
+    
+    // Get prerequisites before the transaction
     const firstBet = betsToSave[0];
     const userRef = doc(db, 'users', firstBet.userId);
-    
     const userSnap = await getDoc(userRef);
-    if (!userSnap.exists()) {
-        throw new Error("Usuário não autenticado ou inválido.");
-    }
+    if (!userSnap.exists()) throw new Error("Usuário não autenticado ou inválido.");
     const user = userSnap.data() as User;
-    
+
+    const dischargeUserQuery = query(collection(db, 'users'), where('role', '==', 'discharge'), limit(1));
+    const dischargeUserSnapshot = await getDocs(dischargeUserQuery);
+    if (dischargeUserSnapshot.empty) throw new Error("Usuário de descarga não encontrado.");
+    const dischargeUserRef = dischargeUserSnapshot.docs[0].ref;
+
     const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
     const currentDischargeThreshold = await getDischargeThreshold();
@@ -371,17 +375,26 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     try {
         await runTransaction(db, async (transaction) => {
             const freshUserSnap = await transaction.get(userRef);
-            if (!freshUserSnap.exists()) {
-                throw new Error("Usuário não autenticado ou inválido.");
+            const freshDischargeUserSnap = await transaction.get(dischargeUserRef);
+            if (!freshUserSnap.exists() || !freshDischargeUserSnap.exists()) {
+                throw new Error("Usuário ou usuário de descarga não encontrado na transação.");
             }
+
             const freshUser = freshUserSnap.data() as User;
+            let newBalance = freshUser.balance ?? 0;
             let totalCommissionForPoule = 0;
             let totalBetAmountForPoule = 0;
+
+            let dischargeAmount = 0;
 
             for (const bet of betsToSave) {
                 const betTypeInfo = availableBetTypes.find(bt => bt.label === bet.betType);
                 const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
                 const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
+                
+                if (status === 'discharged') {
+                    dischargeAmount += bet.amount;
+                }
                 
                 let commissionAmount;
                 if (freshUser.role === 'cambista' && freshUser.commission) {
@@ -402,7 +415,6 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
                 transaction.set(newBetDocRef, newBet);
             }
 
-            let newBalance = freshUser.balance ?? 0;
             if (freshUser.role === 'cambista') {
                 newBalance += totalCommissionForPoule;
             } else {
@@ -412,6 +424,13 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
                 newBalance -= totalBetAmountForPoule;
             }
             transaction.update(userRef, { balance: newBalance });
+
+            // Update discharge user balance if needed
+            if (dischargeAmount > 0) {
+                const dischargeUser = freshDischargeUserSnap.data();
+                const newDischargeBalance = (dischargeUser.balance || 0) + dischargeAmount;
+                transaction.update(dischargeUserRef, { balance: newDischargeBalance });
+            }
         });
 
         return { pouleId };
@@ -702,4 +721,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
