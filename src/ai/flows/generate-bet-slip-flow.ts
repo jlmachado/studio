@@ -85,8 +85,7 @@ const generateBetSlipFlow = ai.defineFlow(
         <div style="text-align: center; margin-top: 20px; font-size: 10px;">
           <p style="margin: 0;">Boa Sorte!</p>
         </div>
-      </div>
-    `.trim();
+      </div>`.trim();
 
     return { slipHtml };
   }
