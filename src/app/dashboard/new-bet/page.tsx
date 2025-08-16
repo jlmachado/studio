@@ -195,9 +195,6 @@ function NewBetForm() {
     };
 
     const handleShare = (imageDataUrl: string) => {
-        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent('Confira seu comprovante de aposta.')}`;
-        window.open(whatsappUrl, '_blank');
-        
         const imageWindow = window.open();
         imageWindow?.document.write(`
             <html>
@@ -209,7 +206,8 @@ function NewBetForm() {
         `);
         toast({
             title: "Imagem Pronta!",
-            description: "Sua imagem de comprovante foi aberta em uma nova aba. Compartilhe no WhatsApp.",
+            description: "Salve a imagem da nova aba e compartilhe no WhatsApp ou onde preferir.",
+            duration: 8000
         });
     }
 
