@@ -155,14 +155,12 @@ function NewBetForm() {
         const value = e.target.value;
         setInputValue(value);
 
-        if (betType !== 'grupo') {
-            const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
-            if (validateSingleBetNumber(betType, sanitizedValue)) {
-                if (!numbers.includes(sanitizedValue)) {
-                    setNumbers(prev => [...prev, sanitizedValue]);
-                }
-                setInputValue('');
+        const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
+        if (validateSingleBetNumber(betType, sanitizedValue)) {
+            if (!numbers.includes(sanitizedValue)) {
+                setNumbers(prev => [...prev, sanitizedValue]);
             }
+            setInputValue('');
         }
     }, [betType, validateSingleBetNumber, numbers]);
 
