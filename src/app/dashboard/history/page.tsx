@@ -53,7 +53,7 @@ function FinancialReport() {
         } catch (err: any) {
              console.error("Error generating report: ", err);
             if (err.code === 'failed-precondition' || err.message.includes("query requires an index")) {
-                 setError("A consulta para este relatório financeiro precisa de um índice no banco de dados que ainda não foi criado. Copie o link do console de logs do navegador e cole em uma nova aba para criar o índice. Após alguns minutos, a função será liberada.");
+                 setError("A consulta para este relatório financeiro precisa de um índice no banco de dados que ainda não foi criado. Se o erro persistir, entre em contato com o suporte e forneça o link de erro do console de logs do navegador para que o índice seja criado manualmente.");
             } else {
                 setError(err.message);
             }
@@ -366,7 +366,7 @@ export default function HistoryPage() {
             <>
                 <PouleChecker />
                 <FinancialReport />
-                <CashClosing user={user} onCashClosed={handleUserUpdate} />
+                {user && <CashClosing user={user} onCashClosed={handleUserUpdate} />}
             </>
         )}
         
@@ -377,3 +377,5 @@ export default function HistoryPage() {
     </div>
   );
 }
+
+    

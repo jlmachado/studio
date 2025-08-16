@@ -261,7 +261,6 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
                 throw new Error("Usuário não autenticado ou inválido.");
             }
             const freshUser = freshUserSnap.data() as User;
-
             let totalCommissionForPoule = 0;
             let totalBetAmountForPoule = 0;
 
@@ -573,12 +572,14 @@ export async function closeCashRegister(userId: string): Promise<User> {
     // For now, we just reset the balance.
     await updateDoc(userRef, { balance: 0 });
 
-    const updatedUser = await getDoc(userRef);
-    if (!updatedUser.exists()) {
+    const updatedUserSnap = await getDoc(userRef);
+    if (!updatedUserSnap.exists()) {
         throw new Error("Failed to get updated user data after closing cash register.");
     }
     
-    return updatedUser.data() as User;
+    // This is not a full user object but has the necessary fields.
+    // The component will re-fetch the full user object.
+    return userFromDoc(updatedUserSnap) as User;
 }
 
 
@@ -597,3 +598,5 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
+    

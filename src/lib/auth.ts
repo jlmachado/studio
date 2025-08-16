@@ -250,3 +250,5 @@ export async function deleteUser(userId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
     await deleteDoc(userRef);
 }
+
+    
