@@ -42,9 +42,6 @@ function UsersTable() {
           allUsers = allUsers.filter(user => user.role === 'user' || user.role === 'admin');
       } else if (filterRole) {
           allUsers = allUsers.filter(user => user.role === filterRole);
-      } else {
-        // When no filter is applied, still hide the discharge user from the main list for safety.
-        allUsers = allUsers.filter(user => user.role !== 'discharge');
       }
 
       setUsers(allUsers);
