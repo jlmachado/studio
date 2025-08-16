@@ -731,6 +731,25 @@ export async function getFinancialReport(userId: string, startDateString: string
     };
 }
 
+/**
+ * Gets a financial report for a specific cambista by email for the admin.
+ * @returns An object with total bets, prizes, commission, and balance.
+ */
+export async function getFinancialReportForAdmin(email: string, startDateString: string, endDateString: string): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
+    // 1. Find user by email
+    const userQuery = query(collection(db, 'users'), where('email', '==', email), where('role', '==', 'cambista'), limit(1));
+    const userSnapshot = await getDocs(userQuery);
+
+    if (userSnapshot.empty) {
+        throw new Error(`Nenhum cambista encontrado com o email: ${email}`);
+    }
+    const userId = userSnapshot.docs[0].id;
+
+    // 2. Reuse the existing getFinancialReport function
+    return await getFinancialReport(userId, startDateString, endDateString);
+}
+
+
 
 /**
  * Closes the cash register for a cambista, setting their balance to 0.

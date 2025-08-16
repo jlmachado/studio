@@ -10,8 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { User, Bet } from '@/lib/types';
 import { getUsers, deleteUser } from '@/lib/auth';
-import { getBetsByCambistaAndDateRange } from '@/lib/data';
-import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck, Loader2, History, Search, XCircle, Mail, Calendar } from 'lucide-react';
+import { getBetsByCambistaAndDateRange, getFinancialReportForAdmin } from '@/lib/data';
+import { Users, Trash2, Edit, Shield, User as UserIcon, Wallet, Percent, UserPlus, UserCheck, Loader2, History, Search, XCircle, Mail, Calendar, LineChart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import {
@@ -82,24 +82,24 @@ const CambistaReportCard = () => {
             <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                     <div className="space-y-2 lg:col-span-2">
-                        <Label htmlFor="cambista-email">Email do Cambista</Label>
+                        <Label htmlFor="cambista-email-report">Email do Cambista</Label>
                         <div className="relative">
-                            <Input id="cambista-email" type="email" placeholder="cambista@email.com" value={cambistaEmail} onChange={(e) => setCambistaEmail(e.target.value)} className="pl-8"/>
+                            <Input id="cambista-email-report" type="email" placeholder="cambista@email.com" value={cambistaEmail} onChange={(e) => setCambistaEmail(e.target.value)} className="pl-8"/>
                              <Mail className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         </div>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="start-date">Data Inicial</Label>
-                        <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                        <Label htmlFor="start-date-report">Data Inicial</Label>
+                        <Input id="start-date-report" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="end-date">Data Final</Label>
-                        <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                        <Label htmlFor="end-date-report">Data Final</Label>
+                        <Input id="end-date-report" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                     </div>
                 </div>
                  <Button onClick={handleGenerateReport} disabled={isLoading} className="w-full md:w-auto">
                     {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Search className="mr-2"/>}
-                    Gerar Relatório
+                    Gerar Relatório de Apostas
                 </Button>
 
                 {error && (
@@ -143,6 +143,105 @@ const CambistaReportCard = () => {
                          </Table>
                      </div>
                 )}
+            </CardContent>
+        </Card>
+    );
+}
+
+const AdminCashClosingCard = () => {
+    const { toast } = useToast();
+    const [cambistaEmail, setCambistaEmail] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [report, setReport] = useState<{
+        totalBets: number;
+        totalPrizes: number;
+        totalCommission: number;
+        balance: number;
+    } | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleGenerateReport = async () => {
+        if (!cambistaEmail || !startDate || !endDate) {
+            toast({
+                title: "Campos Incompletos",
+                description: "Por favor, preencha o e-mail do cambista e as datas.",
+                variant: "destructive"
+            });
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+        setReport(null);
+        try {
+            const data = await getFinancialReportForAdmin(cambistaEmail, startDate, endDate);
+            setReport(data);
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    return (
+        <Card>
+             <CardHeader>
+                <CardTitle>Fechamento de Caixa</CardTitle>
+                <CardDescription>Selecione um cambista e um período para gerar o balanço financeiro.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
+                    <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="cambista-email-closing">Email do Cambista</Label>
+                        <div className="relative">
+                           <Input id="cambista-email-closing" type="email" placeholder="cambista@email.com" value={cambistaEmail} onChange={e => setCambistaEmail(e.target.value)} className="pl-8"/>
+                           <Mail className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="start-date-closing">Data Inicial</Label>
+                        <Input id="start-date-closing" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="end-date-closing">Data Final</Label>
+                        <Input id="end-date-closing" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
+                    </div>
+                </div>
+                 <Button onClick={handleGenerateReport} disabled={isLoading} className="w-full md:w-auto">
+                    {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Search className="mr-2"/>}
+                    Gerar Balanço
+                </Button>
+
+                 {error && <Alert variant="destructive"><XCircle className="h-4 w-4"/> <AlertTitle>Erro</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
+                 
+                 {report && (
+                    <Card className="bg-muted/50">
+                        <CardHeader>
+                            <CardTitle className="text-lg flex items-center gap-2"><LineChart/> Balanço do Período</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Total Apostado</p>
+                                <p className="text-xl font-bold">{report.totalBets.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Total em Prêmios</p>
+                                <p className="text-xl font-bold text-green-500">{report.totalPrizes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Total Comissão (Período)</p>
+                                <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                            </div>
+                             <div className="p-4 bg-background/50 rounded-lg">
+                                <p className="text-sm text-muted-foreground">Balanço (Apostas - Prêmios - Comissão)</p>
+                                <p className={cn("text-xl font-bold", report.balance >= 0 ? "text-primary" : "text-destructive")}>
+                                    {report.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 )}
             </CardContent>
         </Card>
     );
@@ -319,11 +418,10 @@ function UsersTable() {
         </CardContent>
       </Card>
       
-      {filterRole === 'cambista' && (
-        <div className="mt-8">
-          <CambistaReportCard />
-        </div>
-      )}
+      <div className="mt-8 flex flex-col gap-8">
+        <CambistaReportCard />
+        <AdminCashClosingCard />
+      </div>
     </div>
   );
 }
