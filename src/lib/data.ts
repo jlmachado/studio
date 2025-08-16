@@ -242,7 +242,6 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     const firstBet = betsToSave[0];
     const userRef = doc(db, 'users', firstBet.userId);
     
-    // Fetch user data once before the transaction
     const userSnap = await getDoc(userRef);
     if (!userSnap.exists()) {
         throw new Error("Usuário não autenticado ou inválido.");
@@ -288,7 +287,6 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
                 transaction.set(newBetDocRef, newBet);
             }
 
-            // Update user balance in the same transaction
             let newBalance = freshUser.balance ?? 0;
             if (freshUser.role === 'cambista') {
                 newBalance += totalCommissionForPoule;
@@ -305,7 +303,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
 
     } catch (e: any) {
         console.error("Bet saving transaction failed: ", e);
-        throw e; // Re-throw the error to be caught by the UI
+        throw e;
     }
 }
 
