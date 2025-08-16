@@ -235,12 +235,19 @@ export async function getResults(): Promise<Result[]> {
 // --- Bet Functions ---
 const betsCollection = collection(db, BETS_COLLECTION);
 
-export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
+export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[]): Promise<{ pouleId: string }> {
     if (!betsToSave || betsToSave.length === 0) {
         throw new Error("Nenhuma aposta para salvar.");
     }
     const firstBet = betsToSave[0];
     const userRef = doc(db, 'users', firstBet.userId);
+    
+    // Fetch user data once before the transaction
+    const userSnap = await getDoc(userRef);
+    if (!userSnap.exists()) {
+        throw new Error("Usuário não autenticado ou inválido.");
+    }
+    const user = userSnap.data() as User;
     
     const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
@@ -249,11 +256,13 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
 
     try {
         await runTransaction(db, async (transaction) => {
-            const userSnap = await transaction.get(userRef);
-            if (!userSnap.exists()) {
+            // Re-read user doc inside transaction for fresh data, though we use pre-fetched data for commission %
+            const freshUserSnap = await transaction.get(userRef);
+            if (!freshUserSnap.exists()) {
                 throw new Error("Usuário não autenticado ou inválido.");
             }
-            const user = userSnap.data() as User;
+            const freshUser = freshUserSnap.data() as User;
+
             let totalCommissionForPoule = 0;
             let totalBetAmountForPoule = 0;
 
@@ -282,7 +291,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
             }
 
             // Update user balance in the same transaction
-            let newBalance = user.balance ?? 0;
+            let newBalance = freshUser.balance ?? 0;
             if (user.role === 'cambista') {
                 newBalance += totalCommissionForPoule;
             } else {
@@ -517,21 +526,13 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
  * @returns An object with total bets, prizes, commission, and balance.
  */
 export async function getFinancialReport(userId: string, startDateString: string, endDateString: string): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
-    const user = await getUsers([userId]).then(users => users[0]);
-    if (!user || user.role !== 'cambista') {
-        throw new Error("Usuário não é um cambista válido.");
-    }
-
     const allUserBets = await getBetsByUserId(userId);
     
-    // Parse the date strings into Date objects representing the start and end of the respective days
-    const [startYear, startMonth, startDay] = startDateString.split('-').map(Number);
-    const start = new Date(startYear, startMonth - 1, startDay);
-    start.setHours(0, 0, 0, 0);
+    const start = new Date(startDateString);
+    start.setUTCHours(0, 0, 0, 0);
 
-    const [endYear, endMonth, endDay] = endDateString.split('-').map(Number);
-    const end = new Date(endYear, endMonth - 1, endDay);
-    end.setHours(23, 59, 59, 999);
+    const end = new Date(endDateString);
+    end.setUTCHours(23, 59, 59, 999);
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
@@ -576,3 +577,4 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
+
