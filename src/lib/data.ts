@@ -245,6 +245,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
     const pouleId = Math.floor(10000000000 + Math.random() * 90000000000).toString();
     const createdAt = new Date();
     const currentDischargeThreshold = await getDischargeThreshold();
+    const availableBetTypes = await getAvailableBetTypes();
 
     try {
         await runTransaction(db, async (transaction) => {
@@ -257,7 +258,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
             let totalBetAmountForPoule = 0;
 
             for (const bet of betsToSave) {
-                const betTypeInfo = (await getAvailableBetTypes()).find(bt => bt.label === bet.betType);
+                const betTypeInfo = availableBetTypes.find(bt => bt.label === bet.betType);
                 const potentialPrize = betTypeInfo ? bet.amount * betTypeInfo.multiplier : 0;
                 const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
                 
@@ -300,6 +301,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
         throw e; // Re-throw the error to be caught by the UI
     }
 }
+
 
 export async function cancelBet(betId: string, userId: string, betAmount: number, userRole?: User['role'], userCommission?: number): Promise<void> {
     const betRef = doc(db, 'bets', betId);
@@ -521,12 +523,15 @@ export async function getFinancialReport(userId: string, startDateString: string
     }
 
     const allUserBets = await getBetsByUserId(userId);
-
-    const start = new Date(startDateString);
-    start.setUTCHours(0, 0, 0, 0);
     
-    const end = new Date(endDateString);
-    end.setUTCHours(23, 59, 59, 999);
+    // Parse the date strings into Date objects representing the start and end of the respective days
+    const [startYear, startMonth, startDay] = startDateString.split('-').map(Number);
+    const start = new Date(startYear, startMonth - 1, startDay);
+    start.setHours(0, 0, 0, 0);
+
+    const [endYear, endMonth, endDay] = endDateString.split('-').map(Number);
+    const end = new Date(endYear, endMonth - 1, endDay);
+    end.setHours(23, 59, 59, 999);
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
