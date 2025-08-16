@@ -151,18 +151,9 @@ function NewBetForm() {
     }, [betType, numbers, validateSingleBetNumber, toast, betTypes]);
     
     
-    const handleNumberInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setInputValue(value);
-
-        const sanitizedValue = value.trim().replace(/[\s,]+/g, ' ');
-        if (validateSingleBetNumber(betType, sanitizedValue)) {
-            if (!numbers.includes(sanitizedValue)) {
-                setNumbers(prev => [...prev, sanitizedValue]);
-            }
-            setInputValue('');
-        }
-    }, [betType, validateSingleBetNumber, numbers]);
+    const handleNumberInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setInputValue(e.target.value);
+    };
 
 
     const handleNumberInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
