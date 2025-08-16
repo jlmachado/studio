@@ -1,4 +1,5 @@
 
+
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
@@ -553,6 +554,45 @@ export async function getAllBets(count: number = 5): Promise<Bet[]> {
         } as Bet;
     });
 }
+
+export async function getBetsByCambistaAndDateRange(email: string, startDateString: string, endDateString: string): Promise<Bet[]> {
+    // 1. Find user by email
+    const userQuery = query(collection(db, 'users'), where('email', '==', email), where('role', '==', 'cambista'), limit(1));
+    const userSnapshot = await getDocs(userQuery);
+
+    if (userSnapshot.empty) {
+        throw new Error(`Nenhum cambista encontrado com o email: ${email}`);
+    }
+    const userId = userSnapshot.docs[0].id;
+
+    // 2. Query bets by userId and date range
+    const start = new Date(startDateString);
+    start.setUTCHours(0, 0, 0, 0);
+    const end = new Date(endDateString);
+    end.setUTCHours(23, 59, 59, 999);
+
+    const betsQuery = query(
+        betsCollection, 
+        where('userId', '==', userId),
+        where('createdAt', '>=', Timestamp.fromDate(start)),
+        where('createdAt', '<=', Timestamp.fromDate(end))
+    );
+    
+    const betsSnapshot = await getDocs(betsQuery);
+
+    const bets = betsSnapshot.docs.map(doc => {
+         const data = doc.data();
+        return { 
+            id: doc.id, 
+            ...data, 
+            createdAt: (data.createdAt as Timestamp).toDate()
+        } as Bet;
+    });
+
+    // Sort in code as we can't have multiple inequality filters
+    return bets.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+}
+
 
 export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: number }> {
     const q = query(betsCollection, where("status", "in", ["discharged", "cancelled"]));

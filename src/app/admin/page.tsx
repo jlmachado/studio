@@ -1,12 +1,13 @@
 
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent, Download, Clipboard } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent, Download, Clipboard, Search, XCircle, Mail, Calendar } from "lucide-react";
 import { getUsers, getUserStats } from "@/lib/auth";
-import { getAllBets, getPrizesStats, getBetsStats, getCommissionStats, getDischargeUser } from "@/lib/data";
+import { getAllBets, getPrizesStats, getBetsStats, getCommissionStats, getDischargeUser, getBetsByCambistaAndDateRange } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,6 +15,9 @@ import { DischargeModal } from "./components/DischargeModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
 
 
 const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { title: string, value?: string, icon: React.ElementType, description?: string, href?: string, isLoading?: boolean }) => {
@@ -47,6 +51,122 @@ const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { 
     return content;
 };
 
+const CambistaReportCard = () => {
+    const { toast } = useToast();
+    const [cambistaEmail, setCambistaEmail] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [reportData, setReportData] = useState<Bet[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleGenerateReport = async () => {
+        if (!cambistaEmail || !startDate || !endDate) {
+            toast({
+                title: "Campos Incompletos",
+                description: "Por favor, preencha o e-mail do cambista e as datas.",
+                variant: "destructive"
+            });
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+        setReportData(null);
+        try {
+            const bets = await getBetsByCambistaAndDateRange(cambistaEmail, startDate, endDate);
+            setReportData(bets);
+            if(bets.length === 0) {
+                toast({
+                    title: "Nenhum resultado",
+                    description: "Nenhuma aposta encontrada para este cambista no período selecionado."
+                });
+            }
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <Card className="lg:col-span-2">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <History />
+                    <span>Relatório de Apostas por Cambista</span>
+                </CardTitle>
+                <CardDescription>
+                    Digite o e-mail de um cambista e selecione um período para ver todas as apostas realizadas.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div className="space-y-2 lg:col-span-2">
+                        <Label htmlFor="cambista-email">Email do Cambista</Label>
+                        <div className="relative">
+                            <Input id="cambista-email" type="email" placeholder="cambista@email.com" value={cambistaEmail} onChange={(e) => setCambistaEmail(e.target.value)} className="pl-8"/>
+                             <Mail className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="start-date">Data Inicial</Label>
+                        <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="end-date">Data Final</Label>
+                        <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                    </div>
+                </div>
+                 <Button onClick={handleGenerateReport} disabled={isLoading} className="w-full md:w-auto">
+                    {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Search className="mr-2"/>}
+                    Gerar Relatório
+                </Button>
+
+                {error && (
+                     <Alert variant="destructive">
+                        <XCircle className="h-4 w-4"/>
+                        <AlertTitle>Erro</AlertTitle>
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+                {reportData && reportData.length > 0 && (
+                     <div className="border rounded-md max-h-[400px] overflow-auto">
+                         <Table>
+                            <TableHeader className="sticky top-0 bg-muted">
+                                <TableRow>
+                                    <TableHead>Data</TableHead>
+                                    <TableHead>Concurso</TableHead>
+                                    <TableHead>Aposta</TableHead>
+                                    <TableHead className="text-right">Valor</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                             <TableBody>
+                                {reportData.map((bet) => (
+                                    <TableRow key={bet.id}>
+                                         <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <Calendar className="h-4 w-4"/>
+                                                <span>{new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short'}).format(bet.createdAt as Date)}</span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>{bet.lotteryName} - {bet.contestName}</TableCell>
+                                        <TableCell>
+                                            <div className="font-semibold">{bet.betType}</div>
+                                            <div className="text-muted-foreground text-xs">{bet.numbers}</div>
+                                        </TableCell>
+                                        <TableCell className="text-right font-mono font-bold text-primary">
+                                            {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                         </Table>
+                     </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
 
 export default function AdminPage() {
     const [isLoading, setIsLoading] = useState({
@@ -292,74 +412,77 @@ export default function AdminPage() {
           </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-                <History />
-                <span>Últimas 5 Apostas</span>
-            </div>
-             <Link href="/admin/bets" className="text-sm text-primary font-semibold hover:underline">
-                Ver Todas
-            </Link>
-          </CardTitle>
-          <CardDescription>
-            Visualize as apostas mais recentes realizadas no sistema.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-           {isLoading.bets ? (
-             <div className="flex justify-center items-center py-8">
-                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-             </div>
-           ) : latestBets.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Usuário</TableHead>
-                  <TableHead>Concurso</TableHead>
-                  <TableHead>Aposta</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {latestBets.map((bet) => {
-                    const betUser = userMap.get(bet.userId);
-                    return (
-                        <TableRow key={bet.id}>
-                            <TableCell>
-                                <div className="flex flex-col">
-                                    <span className="font-semibold">{betUser?.name || 'Usuário Deletado'}</span>
-                                    <span className="text-xs text-muted-foreground">{betUser?.email}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.lotteryName}</span>
-                                    <span className="text-sm">{bet.contestName} ({bet.contestTime})</span>
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <div className="flex flex-col">
-                                    <span className="font-semibold">{bet.betType}</span>
-                                    <span className="text-sm">{bet.numbers}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell className="text-right font-bold text-primary">
-                                {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                            </TableCell>
-                        </TableRow>
-                    )
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="mt-4 text-center text-muted-foreground">
-              Nenhuma aposta encontrada no sistema.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+            <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <History />
+                    <span>Últimas 5 Apostas</span>
+                </div>
+                <Link href="/admin/bets" className="text-sm text-primary font-semibold hover:underline">
+                    Ver Todas
+                </Link>
+            </CardTitle>
+            <CardDescription>
+                Visualize as apostas mais recentes realizadas no sistema.
+            </CardDescription>
+            </CardHeader>
+            <CardContent>
+            {isLoading.bets ? (
+                <div className="flex justify-center items-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+            ) : latestBets.length > 0 ? (
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Usuário</TableHead>
+                    <TableHead>Concurso</TableHead>
+                    <TableHead>Aposta</TableHead>
+                    <TableHead className="text-right">Valor</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {latestBets.map((bet) => {
+                        const betUser = userMap.get(bet.userId);
+                        return (
+                            <TableRow key={bet.id}>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold">{betUser?.name || 'Usuário Deletado'}</span>
+                                        <span className="text-xs text-muted-foreground">{betUser?.email}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold">{bet.lotteryName}</span>
+                                        <span className="text-sm">{bet.contestName} ({bet.contestTime})</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-col">
+                                        <span className="font-semibold">{bet.betType}</span>
+                                        <span className="text-sm">{bet.numbers}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-right font-bold text-primary">
+                                    {bet.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                </TableCell>
+                            </TableRow>
+                        )
+                    })}
+                </TableBody>
+                </Table>
+            ) : (
+                <p className="mt-4 text-center text-muted-foreground">
+                Nenhuma aposta encontrada no sistema.
+                </p>
+            )}
+            </CardContent>
+        </Card>
+        <CambistaReportCard />
+       </div>
     </div>
   );
 }
