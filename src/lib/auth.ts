@@ -167,13 +167,13 @@ export async function getUsers(ids?: string[]): Promise<User[]> {
     } else {
         // Fetch all users (can be slow, use with caution in production)
         q = query(usersCollection);
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const userData = userFromDoc(doc) as User;
+            const { password, ...userToReturn } = userData;
+            return userToReturn;
+        });
     }
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-        const userData = userFromDoc(doc) as User;
-        const { password, ...userToReturn } = userData;
-        return userToReturn;
-    });
 }
 
 

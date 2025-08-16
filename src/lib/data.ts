@@ -3,7 +3,7 @@
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
-import { getUsers, updateUserBalance } from './auth';
+import { getUsers, signup, updateUserBalance } from './auth';
 import { generateId } from './utils';
 
 const defaultBetTypes: BetType[] = [
@@ -52,6 +52,21 @@ const getSiteConfig = async (): Promise<any> => {
             await setDoc(settingsDocRef, defaultConfig);
             siteConfigCache = defaultConfig;
             console.log("Created default site config in Firestore.");
+
+            // Check and create discharge user if it doesn't exist
+            const dischargeUserQuery = query(collection(db, 'users'), where('role', '==', 'discharge'), limit(1));
+            const dischargeUserSnapshot = await getDocs(dischargeUserQuery);
+            if (dischargeUserSnapshot.empty) {
+                console.log("Discharge user not found. Creating one...");
+                try {
+                    await signup('Usuário Descarga', 'descarga@bet.com', 'descarga123', 'discharge');
+                    console.log("Discharge user created successfully.");
+                } catch (e) {
+                    // It might fail if another process is creating it, which is fine.
+                    console.warn("Could not create discharge user, it might already exist or there was an error:", e);
+                }
+            }
+
             return siteConfigCache;
         }
     } catch (error) {
@@ -491,8 +506,6 @@ export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBet
  * @returns An object with the total commission amount.
  */
 export async function getCommissionStats(): Promise<{ totalCommissionPaid: number }> {
-    // This function can be slow on large datasets without a composite index.
-    // Firestore might suggest creating one in the console logs.
     const betsQuery = query(betsCollection, where('status', '!=', 'cancelled'));
     const allBetsSnapshot = await getDocs(betsQuery);
 
@@ -569,7 +582,7 @@ export async function closeCashRegister(userId: string): Promise<User> {
     
     // This is not a full user object but has the necessary fields.
     // The component will re-fetch the full user object.
-    return userFromDoc(updatedUserSnap) as User;
+    return (await getUsers([userId]))[0] as User;
 }
 
 
