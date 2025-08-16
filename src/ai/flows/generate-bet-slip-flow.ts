@@ -23,7 +23,6 @@ const BetSlipInputSchema = z.object({
     amount: z.number().describe('The amount for this specific bet line.'),
   })).describe('An array of individual bets on the slip.'),
   totalAmount: z.number().describe('The total amount for the entire slip.'),
-  logoUrl: z.string().optional().describe('An optional URL for the company logo.'),
 });
 export type BetSlipInput = z.infer<typeof BetSlipInputSchema>;
 
@@ -90,3 +89,5 @@ const generateBetSlipFlow = ai.defineFlow(
     return { slipHtml };
   }
 );
+
+    
