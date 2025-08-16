@@ -1,5 +1,4 @@
 
-
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
@@ -771,6 +770,40 @@ export async function closeCashRegister(userId: string): Promise<User> {
     // This is not a full user object but has the necessary fields.
     // The component will re-fetch the full user object.
     return (await getUsers([userId]))[0] as User;
+}
+
+/**
+ * Deletes all bets and results and resets all user balances to 0.
+ */
+export async function resetSystemData(): Promise<void> {
+    const betsRef = collection(db, BETS_COLLECTION);
+    const resultsRef = collection(db, RESULTS_COLLECTION);
+    const usersRef = collection(db, 'users');
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            // Delete all bets
+            const betsSnapshot = await getDocs(betsRef);
+            betsSnapshot.forEach(doc => transaction.delete(doc.ref));
+
+            // Delete all results
+            const resultsSnapshot = await getDocs(resultsRef);
+            resultsSnapshot.forEach(doc => transaction.delete(doc.ref));
+
+            // Reset all user balances
+            const usersSnapshot = await getDocs(usersRef);
+            usersSnapshot.forEach(userDoc => {
+                // Do not reset the balance for the 'discharge' user
+                if (userDoc.data().role !== 'discharge') {
+                    transaction.update(userDoc.ref, { balance: 0 });
+                }
+            });
+        });
+        console.log("System data has been reset successfully.");
+    } catch (error) {
+        console.error("Error resetting system data:", error);
+        throw new Error("Falha ao limpar os dados do sistema.");
+    }
 }
 
 

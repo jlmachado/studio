@@ -7,9 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Settings, Image as ImageIcon, PlusCircle, Trash2, Loader2, Upload } from 'lucide-react';
-import { getHomepageImages, addHomepageImage, removeHomepageImage, getLogo, setLogo } from '@/lib/data';
+import { Settings, Image as ImageIcon, PlusCircle, Trash2, Loader2, Upload, AlertTriangle } from 'lucide-react';
+import { getHomepageImages, addHomepageImage, removeHomepageImage, getLogo, setLogo, resetSystemData } from '@/lib/data';
 import Image from 'next/image';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 
 const readFileAsDataURL = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -19,6 +21,82 @@ const readFileAsDataURL = (file: File): Promise<string> => {
     reader.readAsDataURL(file);
   });
 };
+
+function DangerousActionsCard() {
+    const { toast } = useToast();
+    const [isResetting, setIsResetting] = useState(false);
+    const [confirmationText, setConfirmationText] = useState('');
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    const handleReset = async () => {
+        setIsResetting(true);
+        try {
+            await resetSystemData();
+            toast({
+                title: "Sistema Resetado!",
+                description: "Todas as apostas e resultados foram apagados e os saldos dos usuários foram zerados."
+            });
+        } catch (error: any) {
+            toast({
+                title: "Erro ao Resetar",
+                description: error.message || "Ocorreu um erro ao limpar os dados do sistema.",
+                variant: "destructive"
+            });
+        } finally {
+            setIsResetting(false);
+            setIsDialogOpen(false);
+            setConfirmationText('');
+        }
+    }
+
+    return (
+        <Card className="border-destructive">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-destructive">
+                    <AlertTriangle />
+                    <span>Ações Perigosas</span>
+                </CardTitle>
+                <CardDescription>
+                    As ações nesta seção são irreversíveis. Use com extrema cautela.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Label>Limpar Dados do Sistema</Label>
+                <p className="text-sm text-muted-foreground mb-2">
+                    Esta ação irá apagar permanentemente todas as apostas e resultados do sistema. O saldo de todos os usuários (exceto o saldo de descarga) será zerado.
+                </p>
+                 <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive">Limpar Dados do Sistema</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta ação é irreversível. Todas as apostas, resultados e o histórico financeiro serão apagados. Os saldos dos usuários serão zerados. Para confirmar, digite <strong>LIMPAR</strong> no campo abaixo.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <Input 
+                            value={confirmationText}
+                            onChange={(e) => setConfirmationText(e.target.value)}
+                            placeholder='Digite LIMPAR para confirmar'
+                        />
+                        <AlertDialogFooter>
+                            <AlertDialogCancel onClick={() => setConfirmationText('')}>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction 
+                                onClick={handleReset} 
+                                disabled={confirmationText !== 'LIMPAR' || isResetting}
+                            >
+                               {isResetting ? <Loader2 className="animate-spin" /> : "Eu entendo, limpar todos os dados"}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </CardContent>
+        </Card>
+    )
+}
+
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -278,6 +356,8 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <DangerousActionsCard />
     </div>
   );
 }
