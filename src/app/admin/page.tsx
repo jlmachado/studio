@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent } from "lucide-react";
+import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent, Download, Clipboard } from "lucide-react";
 import { getUsers, getUserStats } from "@/lib/auth";
 import { getAllBets, getDischargedBets, getPrizesStats, getBetsStats, getCommissionStats } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
@@ -12,6 +12,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DischargeModal } from "./components/DischargeModal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 
 const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { title: string, value?: string, icon: React.ElementType, description?: string, href?: string, isLoading?: boolean }) => {
@@ -52,6 +54,7 @@ export default function AdminPage() {
         bets: true,
         users: true,
     });
+    const { toast } = useToast();
     const [latestBets, setLatestBets] = useState<Bet[]>([]);
     const [userMap, setUserMap] = useState<Map<string, User>>(new Map());
     const [dischargeThreshold, setDischargeThreshold] = useState(0);
@@ -65,7 +68,29 @@ export default function AdminPage() {
     const [totalBetsValue, setTotalBetsValue] = useState(0);
     const [totalBetsCount, setTotalBetsCount] = useState(0);
     const [totalCommissionPaid, setTotalCommissionPaid] = useState(0);
+    const [appUrl, setAppUrl] = useState('');
     
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            setAppUrl(window.location.origin);
+        }
+    }, []);
+
+    const copyToClipboard = () => {
+        navigator.clipboard.writeText(appUrl).then(() => {
+            toast({
+                title: "URL Copiada!",
+                description: "O link do aplicativo foi copiado para a área de transferência."
+            });
+        }, (err) => {
+            toast({
+                title: "Erro ao Copiar",
+                description: "Não foi possível copiar o link.",
+                variant: "destructive"
+            });
+        });
+    };
+
     const refreshData = async () => {
         setIsLoading(prev => ({ ...prev, stats: true, bets: true, users: true }));
          try {
@@ -202,7 +227,7 @@ export default function AdminPage() {
             />
        </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -233,6 +258,35 @@ export default function AdminPage() {
                  <Link href="/admin/results" className="mt-4 inline-block text-primary font-semibold hover:underline">
                     Ir para Resultados
                 </Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Download />
+                <span>Aplicativo do Cambista</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+                <p className="text-sm text-muted-foreground">
+                   Envie este link para os cambistas instalarem o aplicativo em seus celulares ou máquinas POS.
+                </p>
+                <div className="flex gap-2">
+                    <input
+                        readOnly
+                        value={appUrl}
+                        className="flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm text-muted-foreground"
+                    />
+                    <Button variant="outline" size="icon" onClick={copyToClipboard}>
+                        <Clipboard className="h-4 w-4" />
+                    </Button>
+                </div>
+                 <div className="text-xs text-muted-foreground space-y-1">
+                    <p><strong>Instruções:</strong></p>
+                    <p>1. Abra o link no navegador do dispositivo.</p>
+                    <p>2. Faça login com suas credenciais de cambista.</p>
+                    <p>3. No menu, clique em "Instalar App".</p>
+                </div>
             </CardContent>
           </Card>
       </div>
@@ -308,6 +362,8 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    
 
     
 
