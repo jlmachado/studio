@@ -235,7 +235,7 @@ export async function getResults(): Promise<Result[]> {
 // --- Bet Functions ---
 const betsCollection = collection(db, BETS_COLLECTION);
 
-export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'>[]): Promise<{ pouleId: string }> {
+export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'>[]): Promise<{ pouleId: string }> {
     if (!betsToSave || betsToSave.length === 0) {
         throw new Error("Nenhuma aposta para salvar.");
     }
@@ -521,9 +521,12 @@ export async function getFinancialReport(userId: string, startDateString: string
     }
 
     const allUserBets = await getBetsByUserId(userId);
+
+    const start = new Date(startDateString);
+    start.setUTCHours(0, 0, 0, 0);
     
-    const start = new Date(startDateString + "T00:00:00");
-    const end = new Date(endDateString + "T23:59:59");
+    const end = new Date(endDateString);
+    end.setUTCHours(23, 59, 59, 999);
     
     const betsInPeriod = allUserBets.filter(bet => {
         const betDate = bet.createdAt as Date; 
