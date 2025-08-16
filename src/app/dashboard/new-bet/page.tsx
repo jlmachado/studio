@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { getAvailableBetTypes, saveBet, getLotteries } from '@/lib/data';
+import { getAvailableBetTypes, saveBet, getLotteries, getLogo } from '@/lib/data';
 import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { User, Bet, Contest, Lottery, BetType } from '@/lib/types';
@@ -20,6 +20,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { generateBetSlip } from '@/ai/flows/generate-bet-slip-flow';
 
 
 const prizeRanges = [
@@ -59,6 +60,7 @@ function NewBetForm() {
   const [amount, setAmount] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   
   useEffect(() => {
@@ -160,19 +162,13 @@ function NewBetForm() {
 
         // Auto-add for fixed length bets
         const fixedLengthBets = ['milhar', 'milhar_e_centena', 'centena', 'dezena'];
-        const multiNumberBets = ['terno_de_grupo', 'duque_de_grupo', 'passe_seco', 'passe_vai_vem', 'duque_de_dezena', 'terno_de_dezena'];
         
         if (fixedLengthBets.includes(betType) && validateSingleBetNumber(betType, value)) {
             addNumberChip(value);
         } else if (betType === 'grupo') {
-            // For group, auto-add if it's a valid 2-digit group or a single digit.
-            // This allows typing '1' and then '0' for '10'.
             const numValue = parseInt(value);
             if (value.length === 2 && !isNaN(numValue) && numValue >= 1 && numValue <= 25) {
                 addNumberChip(value);
-            } else if (value.length === 1 && !isNaN(numValue) && numValue >= 1 && numValue <= 9) {
-                 // To allow single digit groups to be added quickly, but only if user pauses typing
-                 // We rely on the blur event (or space/enter) for single digits to avoid being too aggressive.
             }
         }
     };
@@ -193,41 +189,26 @@ function NewBetForm() {
         setNumbers(numbers.filter((_, index) => index !== indexToRemove));
     };
 
-    const generatePouleText = (pouleId: string) => {
-        const selectedBetTypeInfo = betTypes.find(bt => bt.value === betType);
+    const handleShare = (imageDataUrl: string) => {
+        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent('Confira seu comprovante de aposta.')}`;
+        // This is a workaround. Ideally, we would use the Web Share API with the image file.
+        // For now, we open WhatsApp and separately open the image for the user to share.
+        window.open(whatsappUrl, '_blank');
         
-        let text = `*BET-LOTERIA - Comprovante de Aposta*\n`;
-        text += `---------------------------------\n`;
-        text += `*Poule:* ${pouleId}\n`;
-        text += `*Data:* ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date())}\n`;
-        
-        let contestsText = '';
-        selectedContests.forEach(({ lotteryName, contest }) => {
-            contestsText += `*Loteria:* ${lotteryName}\n`;
-            contestsText += `*Concurso:* ${contest.name} (${contest.time})\n`;
+        const imageWindow = window.open();
+        imageWindow?.document.write(`
+            <html>
+                <head><title>Comprovante de Aposta</title></head>
+                <body style="margin:0; display:flex; justify-content:center; align-items:center; background-color:#111;">
+                    <img src="${imageDataUrl}" alt="Comprovante de Aposta" style="max-width:100%; height:auto;">
+                </body>
+            </html>
+        `);
+        toast({
+            title: "Imagem Pronta!",
+            description: "Sua imagem de comprovante foi aberta em uma nova aba. Compartilhe no WhatsApp.",
         });
-        text += contestsText;
-        text += `---------------------------------\n`;
-        
-        let betsText = '';
-        const prizeRangeCount = prizeRange.includes('-') ? parseInt(prizeRange.split('-')[1]) : 1;
-        const amountPerBet = (parseFloat(amount) || 0) / prizeRangeCount;
-        const totalBetAmount = amountPerBet * numbers.length * selectedContests.size;
-
-        numbers.forEach(number => {
-            betsText += `*Aposta:* ${selectedBetTypeInfo?.label}\n`;
-            betsText += `*Prêmio(s):* ${prizeRange}º\n`;
-            betsText += `*Número(s):* ${number}\n`;
-            betsText += `*Valor Apostado:* ${amount}\n`;
-        });
-        text += betsText;
-        text += `---------------------------------\n`;
-        text += `*Valor Total:* ${totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n`;
-        text += `Boa Sorte!`;
-
-        return encodeURIComponent(text);
-    };
-
+    }
 
   const handleFinalizeBet = async (shareViaWhatsapp: boolean = false) => {
     setIsSubmitting(true);
@@ -246,7 +227,7 @@ function NewBetForm() {
 
     numbers.forEach(numberLine => {
         selectedContests.forEach(({ lotteryId, lotteryName, contest }) => {
-            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status' | 'commissionAmount'> = {
+            const newBetData: Omit<Bet, 'id' | 'createdAt' | 'pouleId' | 'status'> = {
                 userId: user.id,
                 lotteryId: lotteryId,
                 lotteryName: lotteryName,
@@ -265,8 +246,6 @@ function NewBetForm() {
     try {
         const { pouleId } = await saveBet(betsToSave);
         
-        // After saving, the user balance is updated within the transaction.
-        // We just need to fetch the latest user state to update the UI.
         const updatedUser = await updateUserBalance(user.id);
         if (updatedUser) {
             sessionStorage.setItem('user', JSON.stringify(updatedUser));
@@ -280,16 +259,55 @@ function NewBetForm() {
         });
         
         if (shareViaWhatsapp) {
-            const whatsappText = generatePouleText(pouleId);
-            window.open(`https://wa.me/?text=${whatsappText}`, '_blank');
+            setIsGeneratingImage(true);
+            try {
+                const logoUrl = await getLogo();
+                const slipData = {
+                    pouleId,
+                    userName: user.name,
+                    createdAt: new Date().toISOString(),
+                    contests: Array.from(selectedContests.values()).map(c => `${c.lotteryName} - ${c.contest.name} (${c.contest.time})`),
+                    bets: numbers.map(num => ({
+                        type: selectedBetTypeInfo!.label,
+                        prizeRange,
+                        number: num,
+                        amount: parseFloat(amount)
+                    })),
+                    totalAmount,
+                    logoUrl: logoUrl ?? undefined,
+                };
+                
+                const { imageDataUrl } = await generateBetSlip(slipData);
+                handleShare(imageDataUrl);
+
+            } catch (imageError) {
+                console.error("Image generation failed:", imageError);
+                toast({
+                    title: "Erro ao Gerar Imagem",
+                    description: "Não foi possível criar o comprovante. A aposta foi salva.",
+                    variant: "destructive"
+                });
+            } finally {
+                setIsGeneratingImage(false);
+            }
         }
 
-        router.push('/dashboard/my-bets');
+        if (!shareViaWhatsapp) {
+            router.push('/dashboard/my-bets');
+        } else {
+             setShowConfirmDialog(false); // Close dialog after handling share
+        }
+
 
     } catch(error) {
         console.error(error);
         toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
         setIsSubmitting(false);
+        setIsGeneratingImage(false);
+    } finally {
+        if(!shareViaWhatsapp) {
+             setIsSubmitting(false);
+        }
     }
   };
 
@@ -521,22 +539,22 @@ function NewBetForm() {
                          <Button
                             variant="default"
                             onClick={() => handleFinalizeBet(false)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isGeneratingImage}
                             className='w-full'
                         >
-                             {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                             {(isSubmitting && !isGeneratingImage) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Finalizar e Gerar Poule
                         </Button>
                          <Button
                             onClick={() => handleFinalizeBet(true)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isGeneratingImage}
                             className='w-full bg-green-600 hover:bg-green-700'
                         >
-                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
-                            Finalizar e Enviar via WhatsApp
+                            {isGeneratingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
+                            {isGeneratingImage ? "Gerando Imagem..." : "Finalizar e Enviar via WhatsApp"}
                         </Button>
                          <AlertDialogCancel
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isGeneratingImage}
                             className='w-full'
                         >
                             Continuar Apostando
