@@ -28,11 +28,13 @@ import {
   DollarSign,
   History,
   ArrowRightLeft,
-  FileOutput
+  FileOutput,
+  Download,
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function DashboardLayout({
   children,
@@ -40,14 +42,46 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   useEffect(() => {
     const storedUser = sessionStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+        event.preventDefault();
+        setInstallPrompt(event);
+    };
+    
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    return () => {
+        window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+
   }, [pathname]); // Re-check on route change if balance was updated
+
+  const handleInstallClick = () => {
+    if (!installPrompt) {
+        toast({
+            title: "Aplicativo já instalado ou navegador não compatível.",
+            variant: "default"
+        });
+        return;
+    }
+    installPrompt.prompt();
+    installPrompt.userChoice.then((choiceResult: { outcome: string }) => {
+        if (choiceResult.outcome === 'accepted') {
+            toast({ title: "Aplicativo instalado com sucesso!"});
+        }
+        setInstallPrompt(null);
+    });
+  };
+
 
   const menuItems = [
     {
@@ -117,6 +151,17 @@ export default function DashboardLayout({
                 </Link>
               </SidebarMenuItem>
             ))}
+             {installPrompt && (user?.role === 'cambista' || user?.role === 'admin') && (
+                 <SidebarMenuItem>
+                    <SidebarMenuButton
+                        onClick={handleInstallClick}
+                        tooltip={{ children: "Instalar App" }}
+                    >
+                        <Download className="h-5 w-5" />
+                        <span>Instalar App</span>
+                    </SidebarMenuButton>
+                 </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="mt-auto">
