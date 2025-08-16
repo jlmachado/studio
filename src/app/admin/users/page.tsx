@@ -260,7 +260,6 @@ function UsersTable() {
       let allUsers = await getUsers();
       
       if (filterRole === 'user') {
-          // 'user' role should include 'admin' as well, as they are clients.
           allUsers = allUsers.filter(user => user.role === 'user' || user.role === 'admin');
       } else if (filterRole) {
           allUsers = allUsers.filter(user => user.role === filterRole);
@@ -434,3 +433,5 @@ export default function UsersPage() {
     </Suspense>
   )
 }
+
+    
