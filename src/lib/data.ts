@@ -491,33 +491,19 @@ export async function getBetsStats(): Promise<{ totalBetsValue: number, totalBet
  * @returns An object with the total commission amount.
  */
 export async function getCommissionStats(): Promise<{ totalCommissionPaid: number }> {
-    const cambistaUsersQuery = query(collection(db, 'users'), where('role', '==', 'cambista'));
-    const cambistaUsersSnapshot = await getDocs(cambistaUsersQuery);
-    if (cambistaUsersSnapshot.empty) {
-        return { totalCommissionPaid: 0 };
-    }
-    const cambistaIds = cambistaUsersSnapshot.docs.map(doc => doc.id);
-    
-    // Fetch all bets made by any cambista
-    // Firestore 'in' query is limited to 30 items per batch
+    // This function can be slow on large datasets without a composite index.
+    // Firestore might suggest creating one in the console logs.
+    const betsQuery = query(betsCollection, where('status', '!=', 'cancelled'));
+    const allBetsSnapshot = await getDocs(betsQuery);
+
     let totalCommissionPaid = 0;
-    for (let i = 0; i < cambistaIds.length; i += 30) {
-        const batchIds = cambistaIds.slice(i, i + 30);
-        // This query was causing the index error. It's too complex.
-        // const betsQuery = query(betsCollection, where('userId', 'in', batchIds), where('status', '!=', 'cancelled'));
-        // Let's simplify it and filter in code.
-        const betsQuery = query(betsCollection, where('userId', 'in', batchIds));
-        const allBetsSnapshot = await getDocs(betsQuery);
-
-        allBetsSnapshot.forEach(doc => {
-            const bet = doc.data() as Bet;
-            // Filter for non-cancelled bets in code.
-            if (bet.status !== 'cancelled') {
-                totalCommissionPaid += bet.commissionAmount || 0;
-            }
-        });
-    }
-
+    allBetsSnapshot.forEach(doc => {
+        const bet = doc.data() as Bet;
+        if (bet.commissionAmount) {
+             totalCommissionPaid += bet.commissionAmount;
+        }
+    });
+    
     return { totalCommissionPaid };
 }
 
@@ -602,5 +588,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
-    

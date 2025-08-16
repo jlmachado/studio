@@ -124,7 +124,7 @@ export default function AdminPage() {
         refreshData();
     }, []);
 
-    const bankProfit = totalBetsValue - totalPrizesPaid - totalCommissionPaid - totalDischargedAmount;
+    const bankProfit = totalBetsValue - totalPrizesPaid - totalCommissionPaid;
 
   return (
     <div className="flex flex-col gap-8">

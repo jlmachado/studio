@@ -27,7 +27,8 @@ import {
   Wallet,
   DollarSign,
   History,
-  ArrowRightLeft
+  ArrowRightLeft,
+  FileOutput
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { User } from '@/lib/types';
@@ -55,6 +56,11 @@ export default function DashboardLayout({
       icon: LayoutDashboard,
     },
     {
+        href: '/dashboard/new-bet',
+        label: 'Nova Aposta',
+        icon: PlusCircle,
+    },
+    {
         href: '/dashboard/add-balance',
         label: 'Adicionar Saldo',
         icon: DollarSign,
@@ -80,10 +86,10 @@ export default function DashboardLayout({
   }
   
   if (user?.role === 'discharge') {
-    menuItems.push({
+    menuItems.splice(0, menuItems.length, {
       href: '/descarga',
       label: 'Apostas Descarregadas',
-      icon: Shield,
+      icon: FileOutput,
     });
   }
 

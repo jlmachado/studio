@@ -6,7 +6,7 @@ import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, Docu
 
 const usersCollection = collection(db, 'users');
 
-const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<User, 'password'> => {
+export const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<User, 'password'> => {
     const data = doc.data();
     const balance = data.balance ?? 0;
     const commission = data.commission ?? 0;

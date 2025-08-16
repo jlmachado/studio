@@ -124,7 +124,7 @@ export default function DischargedBetsPage() {
                 {bets.map((bet) => {
                     const betUser = userMap.get(bet.userId);
                     const isCancelled = bet.status === 'cancelled';
-                    const createdAt = bet.createdAt as Date;
+                    const createdAt = (bet.createdAt as any).toDate();
 
                     return (
                         <TableRow key={bet.id} className={cn(isCancelled && "text-muted-foreground/50", !isCancelled && "bg-orange-500/10")}>
