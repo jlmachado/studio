@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, UserPlus, Percent, Loader2, Wallet } from 'lucide-react';
+import { ArrowLeft, UserPlus, Percent, Loader2, Wallet, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { signup, getUserById, updateUser } from '@/lib/auth';
@@ -28,6 +28,7 @@ function CreateUserForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [cashClosingPassword, setCashClosingPassword] = useState('');
   const [role, setRole] = useState<User['role']>('user');
   const [commission, setCommission] = useState<number | string>('');
   const [balance, setBalance] = useState<number | string>('');
@@ -70,13 +71,18 @@ function CreateUserForm() {
     try {
       if (isEditing) {
         // Update user
-        await updateUser(userId!, {
+        const dataToUpdate: Partial<User> = {
             name,
             email,
             role,
             balance: Number(balance),
-            ...(role === 'cambista' && { commission: Number(commission) }),
-        });
+            ...(password && { password }),
+            ...(role === 'cambista' && { 
+                commission: Number(commission),
+                ...(cashClosingPassword && { cashClosingPassword }),
+            }),
+        };
+        await updateUser(userId!, dataToUpdate);
         toast({
           title: "Usuário Atualizado!",
           description: `O usuário ${name} foi atualizado com sucesso.`
@@ -89,7 +95,12 @@ function CreateUserForm() {
             setIsSaving(false);
             return;
         }
-        await signup(name, email, password, role, Number(commission));
+        if (role === 'cambista' && !cashClosingPassword) {
+            toast({ title: "Senha de Caixa é obrigatória", description: "Por favor, defina uma senha de fechamento de caixa para o cambista.", variant: "destructive"});
+            setIsSaving(false);
+            return;
+        }
+        await signup(name, email, password, role, Number(commission), cashClosingPassword);
         toast({
           title: "Usuário Criado!",
           description: `O usuário ${name} foi criado com sucesso.`
@@ -157,10 +168,9 @@ function CreateUserForm() {
                   />
                 </div>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                <Label htmlFor="password">Senha</Label>
+            
+             <div className="space-y-2">
+                <Label htmlFor="password">Senha de Acesso</Label>
                 <Input
                     id="password"
                     type="password"
@@ -169,6 +179,22 @@ function CreateUserForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     required={!isEditing}
                 />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="role">Função</Label>
+                    <Select onValueChange={(value: User['role']) => setRole(value)} value={role} required>
+                        <SelectTrigger id="role">
+                            <SelectValue placeholder="Selecione uma função" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="user">Usuário</SelectItem>
+                            <SelectItem value="cambista">Cambista</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="discharge">Descarga</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
                  {isEditing && (
                     <div className="space-y-2">
@@ -189,39 +215,43 @@ function CreateUserForm() {
                 )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="role">Função</Label>
-                    <Select onValueChange={(value: User['role']) => setRole(value)} value={role} required>
-                        <SelectTrigger id="role">
-                            <SelectValue placeholder="Selecione uma função" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="user">Usuário</SelectItem>
-                            <SelectItem value="cambista">Cambista</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="discharge">Descarga</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                 {role === 'cambista' && (
-                    <div className="space-y-2">
-                        <Label htmlFor="commission">Comissão (%)</Label>
-                        <div className="relative">
-                             <Input
-                                id="commission"
-                                type="number"
-                                placeholder="Ex: 10"
-                                value={commission}
-                                onChange={(e) => setCommission(e.target.value)}
-                                className="pl-8"
-                                required
-                            />
-                            <Percent className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            {role === 'cambista' && (
+                 <Card className="p-4 bg-muted/30 space-y-4">
+                    <h3 className="font-semibold text-foreground">Configurações de Cambista</h3>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="commission">Comissão (%)</Label>
+                            <div className="relative">
+                                <Input
+                                    id="commission"
+                                    type="number"
+                                    placeholder="Ex: 10"
+                                    value={commission}
+                                    onChange={(e) => setCommission(e.target.value)}
+                                    className="pl-8"
+                                    required
+                                />
+                                <Percent className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="cashClosingPassword">Senha para Fechamento de Caixa</Label>
+                             <div className="relative">
+                                <Input
+                                    id="cashClosingPassword"
+                                    type="password"
+                                    placeholder={isEditing ? 'Deixe em branco para não alterar' : '********'}
+                                    value={cashClosingPassword}
+                                    onChange={(e) => setCashClosingPassword(e.target.value)}
+                                    className="pl-8"
+                                    required={!isEditing}
+                                />
+                                 <KeyRound className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            </div>
                         </div>
                     </div>
-                )}
-            </div>
+                 </Card>
+            )}
 
              <Button type="submit" className="w-full font-bold text-lg" disabled={isSaving}>
                 {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4"/>}

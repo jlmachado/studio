@@ -6,7 +6,7 @@ import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, Docu
 
 const usersCollection = collection(db, 'users');
 
-export const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<User, 'password'> => {
+export const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): User => {
     const data = doc.data();
     const balance = data.balance ?? 0;
     const commission = data.commission ?? 0;
@@ -18,7 +18,8 @@ export const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<Use
         role: data.role,
         balance: typeof balance === 'string' ? parseFloat(balance) : balance,
         commission: typeof commission === 'string' ? parseFloat(commission) : commission,
-        password: data.password // Include password for verification
+        password: data.password, // Include password for verification
+        cashClosingPassword: data.cashClosingPassword, // Include cash closing password
     };
 };
 
@@ -71,6 +72,32 @@ export async function verifyPassword(userId: string, passwordToCheck: string): P
     return user.password === passwordToCheck;
 }
 
+/**
+ * Verifies a cambista's cash closing password.
+ * @param userId The cambista's ID.
+ * @param passwordToCheck The password to verify.
+ * @returns True if the password is correct, false otherwise.
+ */
+export async function verifyCashClosingPassword(userId: string, passwordToCheck: string): Promise<boolean> {
+    const userRef = doc(db, "users", userId);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+        throw new Error("Usuário não encontrado.");
+    }
+
+    const user = userSnap.data() as User;
+    if (user.role !== 'cambista') {
+        throw new Error("Este usuário não é um cambista.");
+    }
+    
+    if (!user.cashClosingPassword) {
+         throw new Error("Nenhuma senha de fechamento de caixa foi configurada para este cambista.");
+    }
+
+    return user.cashClosingPassword === passwordToCheck;
+}
+
 
 /**
  * Firebase signup function.
@@ -79,7 +106,7 @@ export async function verifyPassword(userId: string, passwordToCheck: string): P
  * @param password_input The user's password.
  * @returns The newly created user object.
  */
-export async function signup(name: string, email: string, password_input: string, role: User['role'] = 'user', commission?: number): Promise<Omit<User, 'password'>> {
+export async function signup(name: string, email: string, password_input: string, role: User['role'] = 'user', commission?: number, cashClosingPassword?: string): Promise<Omit<User, 'password'>> {
     console.log("Attempting Firebase signup for:", email);
     
     const emailQuery = query(usersCollection, where("email", "==", email));
@@ -102,7 +129,10 @@ export async function signup(name: string, email: string, password_input: string
         password: password_input,
         role: newUserRole,
         balance: 0,
-        ...(newUserRole === 'cambista' && { commission: commission || 0 }),
+        ...(newUserRole === 'cambista' && { 
+            commission: commission || 0,
+            cashClosingPassword: cashClosingPassword || ''
+        }),
     };
 
     const docRef = await addDoc(usersCollection, newUser);
@@ -213,9 +243,7 @@ export async function getUserById(id: string): Promise<User | undefined> {
      const userSnap = await getDoc(userRef);
 
      if (userSnap.exists()) {
-         const userData = userFromDoc(userSnap) as User;
-         const { password, ...userToReturn } = userData;
-         return userToReturn;
+         return userFromDoc(userSnap) as User;
      }
      return undefined;
 }
@@ -223,12 +251,23 @@ export async function getUserById(id: string): Promise<User | undefined> {
 /**
  * Firebase function to update user data.
  */
-export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'password'>>): Promise<Omit<User, 'password'> | null> {
+export async function updateUser(id: string, data: Partial<Omit<User, 'id'>>): Promise<Omit<User, 'password'> | null> {
     const userRef = doc(db, "users", id);
+    
     const updateData: any = { ...data };
+
+    // Remove password field if it's empty to avoid overwriting with blank
+    if ('password' in updateData && !updateData.password) {
+        delete updateData.password;
+    }
+    
+    if ('cashClosingPassword' in updateData && !updateData.cashClosingPassword) {
+        delete updateData.cashClosingPassword;
+    }
 
     if (data.role !== 'cambista') {
         updateData.commission = null;
+        updateData.cashClosingPassword = null;
     }
 
     await updateDoc(userRef, updateData);
@@ -236,7 +275,7 @@ export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'pa
     const updatedUserSnap = await getDoc(userRef);
     if(updatedUserSnap.exists()) {
         const userData = userFromDoc(updatedUserSnap);
-        const { password, ...userToReturn } = userData; // Exclude password from return value
+        const { password, cashClosingPassword, ...userToReturn } = userData; // Exclude passwords from return value
         return userToReturn;
     }
     return null;
@@ -250,5 +289,3 @@ export async function deleteUser(userId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
     await deleteDoc(userRef);
 }
-
-    

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award, LineChart, Lock } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award, LineChart, Lock, KeyRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Transaction, Bet } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
-import { verifyPassword } from "@/lib/auth";
+import { verifyCashClosingPassword } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
@@ -232,12 +232,12 @@ function CashClosing({ user, onCashClosed }: { user: User, onCashClosed: (newUse
         setIsLoading(true);
         setError(null);
         try {
-            const isValid = await verifyPassword(user.id, password);
+            const isValid = await verifyCashClosingPassword(user.id, password);
             if (isValid) {
                 setIsAuthenticated(true);
                 toast({ title: "Acesso Autorizado", description: "Pode agora fechar o caixa." });
             } else {
-                setError("Senha incorreta. Tente novamente.");
+                setError("Senha de fechamento de caixa incorreta.");
             }
         } catch (err: any) {
             setError(err.message);
@@ -274,10 +274,10 @@ function CashClosing({ user, onCashClosed }: { user: User, onCashClosed: (newUse
             <CardContent>
                 {!isAuthenticated ? (
                     <div className="space-y-4">
-                        <p className="text-sm text-muted-foreground">Para sua segurança, por favor, insira sua senha para continuar.</p>
+                        <p className="text-sm text-muted-foreground">Para sua segurança, insira sua senha de fechamento de caixa para continuar.</p>
                         <div className="flex gap-2 items-end">
                             <div className="flex-1 space-y-1">
-                                <Label htmlFor="cash-closing-password">Sua Senha</Label>
+                                <Label htmlFor="cash-closing-password">Senha de Fechamento de Caixa</Label>
                                 <Input 
                                     id="cash-closing-password"
                                     type="password"
@@ -287,7 +287,7 @@ function CashClosing({ user, onCashClosed }: { user: User, onCashClosed: (newUse
                                 />
                             </div>
                             <Button onClick={handleAuth} disabled={isLoading || !password}>
-                                {isLoading ? <Loader2 className="animate-spin" /> : <Lock />}
+                                {isLoading ? <Loader2 className="animate-spin" /> : <KeyRound />}
                                 Acessar
                             </Button>
                         </div>
@@ -377,5 +377,3 @@ export default function HistoryPage() {
     </div>
   );
 }
-
-    

@@ -31,6 +31,7 @@ export type User = {
   name: string;
   email: string;
   password?: string; // Optional for security on client-side
+  cashClosingPassword?: string; // Specific password for cash closing for 'cambista'
   role: 'admin' | 'user' | 'discharge' | 'cambista';
   balance: number;
   commission?: number; // Commission percentage for 'cambista'
