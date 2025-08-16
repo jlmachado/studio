@@ -13,6 +13,7 @@ const alegreya = Alegreya({
 export const metadata: Metadata = {
   title: 'Bet Loteria',
   description: 'Jogo do Bicho Online',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
