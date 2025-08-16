@@ -193,6 +193,7 @@ export default function AdminPage() {
                 icon={Percent}
                 description="Total pago aos cambistas"
                 isLoading={isLoading.stats}
+                href="/admin/users?role=cambista"
             />
              <StatCard 
                 title="Saldo Total de Clientes"
