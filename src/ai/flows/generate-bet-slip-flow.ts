@@ -1,15 +1,15 @@
+
 'use server';
 /**
- * @fileOverview A Genkit flow to generate a bet slip image.
+ * @fileOverview A Genkit flow to generate a bet slip.
  *
- * - generateBetSlip - A function that handles the image generation process.
+ * - generateBetSlip - A function that handles the slip generation process.
  * - BetSlipInput - The input type for the generateBetSlip function.
  * - BetSlipOutput - The return type for the generateBetSlip function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import * as toImage from 'html-to-image';
 
 const BetSlipInputSchema = z.object({
   pouleId: z.string().describe('The unique ID for the bet slip (poule).'),
@@ -28,7 +28,7 @@ const BetSlipInputSchema = z.object({
 export type BetSlipInput = z.infer<typeof BetSlipInputSchema>;
 
 const BetSlipOutputSchema = z.object({
-  imageDataUrl: z.string().describe("The generated bet slip image as a PNG data URI."),
+  slipHtml: z.string().describe("The generated bet slip as an HTML string."),
 });
 export type BetSlipOutput = z.infer<typeof BetSlipOutputSchema>;
 
@@ -97,18 +97,6 @@ const generateBetSlipFlow = ai.defineFlow(
       </div>
     `;
 
-    // This part runs in a browser-like environment on the server
-    const node = document.createElement('div');
-    node.innerHTML = slipHtml;
-    document.body.appendChild(node);
-    
-    const dataUrl = await toImage.toPng(node.firstChild as HTMLElement, {
-        quality: 1,
-        backgroundColor: '#ffffff'
-    });
-
-    document.body.removeChild(node);
-
-    return { imageDataUrl: dataUrl };
+    return { slipHtml };
   }
 );

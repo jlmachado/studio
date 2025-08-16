@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { getAvailableBetTypes, saveBet, getLotteries, getLogo } from '@/lib/data';
-import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2, Share2 } from 'lucide-react';
+import { ArrowLeft, Wallet, Calendar, Clock, XIcon, Loader2, Share2, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { User, Bet, Contest, Lottery, BetType } from '@/lib/types';
 import { updateUserBalance } from '@/lib/auth';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { generateBetSlip } from '@/ai/flows/generate-bet-slip-flow';
+import * as toImage from 'html-to-image';
 
 
 const prizeRanges = [
@@ -60,7 +61,7 @@ function NewBetForm() {
   const [amount, setAmount] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   
   useEffect(() => {
@@ -167,8 +168,12 @@ function NewBetForm() {
             addNumberChip(value);
         } else if (betType === 'grupo') {
             const numValue = parseInt(value);
-            if (value.length === 2 && !isNaN(numValue) && numValue >= 1 && numValue <= 25) {
-                addNumberChip(value);
+            if (!isNaN(numValue) && numValue >= 1 && numValue <= 25) {
+                if (value.length === 2 || (value.length === 1 && e.nativeEvent instanceof InputEvent && (e.nativeEvent.inputType === "insertText" || e.nativeEvent.inputType === "insertFromPaste") && !isNaN(parseInt(e.nativeEvent.data || '')))) {
+                     if (validateSingleBetNumber(betType, value)){
+                          addNumberChip(value);
+                     }
+                }
             }
         }
     };
@@ -191,8 +196,6 @@ function NewBetForm() {
 
     const handleShare = (imageDataUrl: string) => {
         const whatsappUrl = `https://wa.me/?text=${encodeURIComponent('Confira seu comprovante de aposta.')}`;
-        // This is a workaround. Ideally, we would use the Web Share API with the image file.
-        // For now, we open WhatsApp and separately open the image for the user to share.
         window.open(whatsappUrl, '_blank');
         
         const imageWindow = window.open();
@@ -210,8 +213,22 @@ function NewBetForm() {
         });
     }
 
-  const handleFinalizeBet = async (shareViaWhatsapp: boolean = false) => {
+    const handlePrint = (htmlContent: string) => {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        } else {
+             toast({ title: "Erro de Impressão", description: "Não foi possível abrir a janela de impressão. Verifique as permissões de pop-up do seu navegador.", variant: "destructive"});
+        }
+    }
+
+  const handleFinalizeBet = async (action: 'print' | 'share' | 'none') => {
     setIsSubmitting(true);
+    setIsGenerating(action === 'print' || action === 'share');
 
     if (!user) {
         toast({ title: "Erro", description: "Usuário não encontrado.", variant: "destructive" });
@@ -257,57 +274,54 @@ function NewBetForm() {
           description: `${betsToSave.length} jogo(s) criado(s). Poule: ${pouleId}. Boa sorte!`,
           variant: "default",
         });
-        
-        if (shareViaWhatsapp) {
-            setIsGeneratingImage(true);
-            try {
-                const logoUrl = await getLogo();
-                const slipData = {
-                    pouleId,
-                    userName: user.name,
-                    createdAt: new Date().toISOString(),
-                    contests: Array.from(selectedContests.values()).map(c => `${c.lotteryName} - ${c.contest.name} (${c.contest.time})`),
-                    bets: numbers.map(num => ({
-                        type: selectedBetTypeInfo!.label,
-                        prizeRange,
-                        number: num,
-                        amount: parseFloat(amount)
-                    })),
-                    totalAmount,
-                    logoUrl: logoUrl ?? undefined,
-                };
-                
-                const { imageDataUrl } = await generateBetSlip(slipData);
-                handleShare(imageDataUrl);
 
-            } catch (imageError) {
-                console.error("Image generation failed:", imageError);
-                toast({
-                    title: "Erro ao Gerar Imagem",
-                    description: "Não foi possível criar o comprovante. A aposta foi salva.",
-                    variant: "destructive"
-                });
-            } finally {
-                setIsGeneratingImage(false);
-            }
-        }
-
-        if (!shareViaWhatsapp) {
+        if (action === 'none') {
             router.push('/dashboard/my-bets');
-        } else {
-             setShowConfirmDialog(false); // Close dialog after handling share
+            return;
         }
+        
+        // Generate slip for print or share
+        const logoUrl = await getLogo();
+        const slipData = {
+            pouleId,
+            userName: user.name,
+            createdAt: new Date().toISOString(),
+            contests: Array.from(selectedContests.values()).map(c => `${c.lotteryName} - ${c.contest.name} (${c.contest.time})`),
+            bets: numbers.map(num => ({
+                type: selectedBetTypeInfo!.label,
+                prizeRange,
+                number: num,
+                amount: parseFloat(amount)
+            })),
+            totalAmount,
+            logoUrl: logoUrl ?? undefined,
+        };
+        const { slipHtml } = await generateBetSlip(slipData);
+        
+        if (action === 'print') {
+            handlePrint(slipHtml);
+        } else if (action === 'share') {
+            const tempNode = document.createElement('div');
+            tempNode.innerHTML = slipHtml;
+            // The node must be in the DOM to be converted to an image
+            document.body.appendChild(tempNode);
+            const dataUrl = await toImage.toPng(tempNode.firstChild as HTMLElement, {
+                quality: 1,
+                backgroundColor: '#ffffff'
+            });
+            document.body.removeChild(tempNode);
+            handleShare(dataUrl);
+        }
+
+        setShowConfirmDialog(false);
 
 
     } catch(error) {
         console.error(error);
         toast({ title: "Erro ao Salvar Aposta", description: (error as Error).message, variant: "destructive" });
-        setIsSubmitting(false);
-        setIsGeneratingImage(false);
     } finally {
-        if(!shareViaWhatsapp) {
-             setIsSubmitting(false);
-        }
+        setIsSubmitting(false);
+        setIsGenerating(false);
     }
   };
 
@@ -538,26 +552,27 @@ function NewBetForm() {
                     <AlertDialogFooter className="flex-col gap-2 sm:flex-col sm:gap-2">
                          <Button
                             variant="default"
-                            onClick={() => handleFinalizeBet(false)}
-                            disabled={isSubmitting || isGeneratingImage}
+                            onClick={() => handleFinalizeBet('print')}
+                            disabled={isSubmitting || isGenerating}
                             className='w-full'
                         >
-                             {(isSubmitting && !isGeneratingImage) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Finalizar e Gerar Poule
+                             {(isSubmitting && !isGenerating) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer />}
+                            Finalizar e Imprimir Poule
                         </Button>
                          <Button
-                            onClick={() => handleFinalizeBet(true)}
-                            disabled={isSubmitting || isGeneratingImage}
+                            onClick={() => handleFinalizeBet('share')}
+                            disabled={isSubmitting || isGenerating}
                             className='w-full bg-green-600 hover:bg-green-700'
                         >
-                            {isGeneratingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
-                            {isGeneratingImage ? "Gerando Imagem..." : "Finalizar e Enviar via WhatsApp"}
+                            {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 />}
+                            {isGenerating ? "Gerando Imagem..." : "Finalizar e Enviar via WhatsApp"}
                         </Button>
                          <AlertDialogCancel
-                            disabled={isSubmitting || isGeneratingImage}
-                            className='w-full'
+                            onClick={() => handleFinalizeBet('none')}
+                            disabled={isSubmitting || isGenerating}
+                            className='w-full mt-0'
                         >
-                            Continuar Apostando
+                            Apenas Finalizar (Sem Imprimir/Compartilhar)
                         </AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
