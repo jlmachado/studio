@@ -15,6 +15,7 @@ import { DischargeModal } from "./components/DischargeModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { PouleChecker } from "./components/PouleChecker";
 
 const StatCard = ({ title, value, icon: Icon, description, href, isLoading }: { title: string, value?: string, icon: React.ElementType, description?: string, href?: string, isLoading?: boolean }) => {
     const content = (
@@ -295,6 +296,8 @@ export default function AdminPage() {
             )}
             </CardContent>
         </Card>
+
+      <PouleChecker />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
          <Card>
