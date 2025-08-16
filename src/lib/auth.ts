@@ -1,4 +1,5 @@
 
+
 import { User } from './types';
 import { db } from './firebase';
 import { collection, query, where, getDocs, addDoc, doc, updateDoc, getDoc, DocumentData, QueryDocumentSnapshot, limit, documentId, getCountFromServer, deleteDoc } from 'firebase/firestore';
@@ -17,6 +18,7 @@ const userFromDoc = (doc: QueryDocumentSnapshot | DocumentData): Omit<User, 'pas
         role: data.role,
         balance: typeof balance === 'string' ? parseFloat(balance) : balance,
         commission: typeof commission === 'string' ? parseFloat(commission) : commission,
+        password: data.password // Include password for verification
     };
 };
 
@@ -45,8 +47,30 @@ export async function login(email: string, password_input: string): Promise<Omit
     }
     
     console.log("Firebase login successful for:", user.email);
-    return userFromDoc(userDoc);
+    const userData = userFromDoc(userDoc);
+    const { password, ...userToReturn } = userData; // Exclude password from return value
+    return userToReturn;
 }
+
+
+/**
+ * Verifies a user's password against the one stored in Firestore.
+ * @param userId The user's ID.
+ * @param passwordToCheck The password to verify.
+ * @returns True if the password is correct, false otherwise.
+ */
+export async function verifyPassword(userId: string, passwordToCheck: string): Promise<boolean> {
+    const userRef = doc(db, "users", userId);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+        throw new Error("Usuário não encontrado.");
+    }
+
+    const user = userSnap.data();
+    return user.password === passwordToCheck;
+}
+
 
 /**
  * Firebase signup function.
@@ -103,7 +127,9 @@ export async function updateUserBalance(userId: string, newBalance?: number): Pr
 
     const updatedUserSnap = await getDoc(userRef);
     if (updatedUserSnap.exists()) {
-        return userFromDoc(updatedUserSnap);
+        const userData = userFromDoc(updatedUserSnap);
+        const { password, ...userToReturn } = userData; // Exclude password from return value
+        return userToReturn;
     }
     return null;
 }
@@ -129,7 +155,13 @@ export async function getUsers(ids?: string[]): Promise<User[]> {
         });
 
         const userSnapshots = await Promise.all(userPromises);
-        const users = userSnapshots.flatMap(snapshot => snapshot.docs.map(d => userFromDoc(d) as User));
+        const users = userSnapshots.flatMap(snapshot => {
+             return snapshot.docs.map(d => {
+                const userData = userFromDoc(d) as User;
+                const { password, ...userToReturn } = userData;
+                return userToReturn;
+            });
+        });
         return users;
 
     } else {
@@ -137,7 +169,11 @@ export async function getUsers(ids?: string[]): Promise<User[]> {
         q = query(usersCollection);
     }
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => userFromDoc(doc) as User);
+    return querySnapshot.docs.map(doc => {
+        const userData = userFromDoc(doc) as User;
+        const { password, ...userToReturn } = userData;
+        return userToReturn;
+    });
 }
 
 
@@ -177,7 +213,9 @@ export async function getUserById(id: string): Promise<User | undefined> {
      const userSnap = await getDoc(userRef);
 
      if (userSnap.exists()) {
-         return userFromDoc(userSnap) as User;
+         const userData = userFromDoc(userSnap) as User;
+         const { password, ...userToReturn } = userData;
+         return userToReturn;
      }
      return undefined;
 }
@@ -197,7 +235,9 @@ export async function updateUser(id: string, data: Partial<Omit<User, 'id' | 'pa
     
     const updatedUserSnap = await getDoc(userRef);
     if(updatedUserSnap.exists()) {
-        return userFromDoc(updatedUserSnap);
+        const userData = userFromDoc(updatedUserSnap);
+        const { password, ...userToReturn } = userData; // Exclude password from return value
+        return userToReturn;
     }
     return null;
 }

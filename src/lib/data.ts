@@ -271,8 +271,8 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
                 const status: Bet['status'] = potentialPrize > currentDischargeThreshold ? 'discharged' : 'active';
                 
                 let commissionAmount;
-                if (user.role === 'cambista' && user.commission) {
-                    commissionAmount = bet.amount * (user.commission / 100);
+                if (freshUser.role === 'cambista' && freshUser.commission) {
+                    commissionAmount = bet.amount * (freshUser.commission / 100);
                     totalCommissionForPoule += commissionAmount;
                 }
                 
@@ -291,7 +291,7 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
 
             // Update user balance in the same transaction
             let newBalance = freshUser.balance ?? 0;
-            if (user.role === 'cambista') {
+            if (freshUser.role === 'cambista') {
                 newBalance += totalCommissionForPoule;
             } else {
                  if (newBalance < totalBetAmountForPoule) {
@@ -558,6 +558,27 @@ export async function getFinancialReport(userId: string, startDateString: string
         totalCommission: totalCommissionInPeriod,
         balance
     };
+}
+
+
+/**
+ * Closes the cash register for a cambista, setting their balance to 0.
+ * @param userId The ID of the cambista.
+ * @returns The updated user object.
+ */
+export async function closeCashRegister(userId: string): Promise<User> {
+    const userRef = doc(db, 'users', userId);
+    
+    // In a real app, you would create a closing transaction record here.
+    // For now, we just reset the balance.
+    await updateDoc(userRef, { balance: 0 });
+
+    const updatedUser = await getDoc(userRef);
+    if (!updatedUser.exists()) {
+        throw new Error("Failed to get updated user data after closing cash register.");
+    }
+    
+    return updatedUser.data() as User;
 }
 
 

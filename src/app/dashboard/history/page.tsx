@@ -5,15 +5,18 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award, LineChart } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, DollarSign, Calendar, Info, Loader2, Search, Trophy, XCircle, Award, LineChart, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { User, Transaction, Bet } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getBetsByPouleId, getFinancialReport } from "@/lib/data";
+import { getBetsByPouleId, getFinancialReport, closeCashRegister } from "@/lib/data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
+import { verifyPassword } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 
 function FinancialReport() {
@@ -218,6 +221,119 @@ function PouleChecker() {
     )
 }
 
+function CashClosing({ user, onCashClosed }: { user: User, onCashClosed: (newUser: User) => void }) {
+    const { toast } = useToast();
+    const [password, setPassword] = useState('');
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleAuth = async () => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            const isValid = await verifyPassword(user.id, password);
+            if (isValid) {
+                setIsAuthenticated(true);
+                toast({ title: "Acesso Autorizado", description: "Pode agora fechar o caixa." });
+            } else {
+                setError("Senha incorreta. Tente novamente.");
+            }
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    }
+    
+    const handleCloseCash = async () => {
+        setIsLoading(true);
+        try {
+            const updatedUser = await closeCashRegister(user.id);
+            onCashClosed(updatedUser);
+            toast({ title: "Caixa Fechado com Sucesso", description: "Seu saldo de comissão foi zerado." });
+            // Reset state
+            setIsAuthenticated(false);
+            setPassword('');
+        } catch (err: any) {
+            toast({ title: "Erro ao fechar o caixa", description: err.message, variant: "destructive" });
+        } finally {
+            setIsLoading(false);
+        }
+    }
+    
+    const balanceStatus = user.balance >= 0 ? "A Receber" : "A Pagar";
+    const balanceColor = user.balance >= 0 ? "text-green-500" : "text-destructive";
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Fechamento de Caixa</CardTitle>
+                <CardDescription>Zere seu saldo de comissão para fechar o caixa atual.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {!isAuthenticated ? (
+                    <div className="space-y-4">
+                        <p className="text-sm text-muted-foreground">Para sua segurança, por favor, insira sua senha para continuar.</p>
+                        <div className="flex gap-2 items-end">
+                            <div className="flex-1 space-y-1">
+                                <Label htmlFor="cash-closing-password">Sua Senha</Label>
+                                <Input 
+                                    id="cash-closing-password"
+                                    type="password"
+                                    value={password}
+                                    onChange={e => setPassword(e.target.value)}
+                                    placeholder="********"
+                                />
+                            </div>
+                            <Button onClick={handleAuth} disabled={isLoading || !password}>
+                                {isLoading ? <Loader2 className="animate-spin" /> : <Lock />}
+                                Acessar
+                            </Button>
+                        </div>
+                        {error && <p className="text-sm text-destructive">{error}</p>}
+                    </div>
+                ) : (
+                     <div className="space-y-4">
+                        <Alert className="border-primary/50">
+                            <AlertTitle>Balanço Atual da Comissão</AlertTitle>
+                             <AlertDescription>
+                                <p className="text-sm">Seu saldo atual é de:</p>
+                                <p className={cn("text-3xl font-bold", balanceColor)}>
+                                    {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                </p>
+                                <p className="text-xs text-muted-foreground">Status: {balanceStatus}</p>
+                            </AlertDescription>
+                        </Alert>
+                        <p className="text-sm text-muted-foreground">
+                            Ao clicar no botão abaixo, seu saldo de comissão será zerado. Esta ação é irreversível. Certifique-se de que acertou as contas com a administração.
+                        </p>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="destructive" className="w-full" disabled={isLoading}>
+                                    {isLoading ? <Loader2 className="animate-spin" /> : null}
+                                    Fechar Caixa e Zerar Saldo
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Confirmar Fechamento de Caixa?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Tem certeza que deseja fechar seu caixa? Seu saldo de {user.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} será zerado. Esta ação não pode ser desfeita.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleCloseCash}>Confirmar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                     </div>
+                )}
+            </CardContent>
+        </Card>
+    )
+}
 
 export default function HistoryPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -229,6 +345,11 @@ export default function HistoryPage() {
       setUser(parsedUser);
     }
   }, []);
+
+  const handleUserUpdate = (updatedUser: User) => {
+    setUser(updatedUser);
+    sessionStorage.setItem('user', JSON.stringify(updatedUser));
+  }
   
   const pageTitle = "Financeiro";
   const pageDescription = "Consulte prêmios e visualize o relatório financeiro de suas apostas.";
@@ -245,6 +366,7 @@ export default function HistoryPage() {
             <>
                 <PouleChecker />
                 <FinancialReport />
+                <CashClosing user={user} onCashClosed={handleUserUpdate} />
             </>
         )}
         
