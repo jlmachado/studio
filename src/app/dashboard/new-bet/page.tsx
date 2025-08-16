@@ -152,7 +152,29 @@ function NewBetForm() {
     
     
     const handleNumberInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setInputValue(e.target.value);
+        const value = e.target.value;
+        setInputValue(value);
+
+        const betTypeInfo = betTypes.find(bt => bt.value === betType);
+        if (!betTypeInfo) return;
+
+        // Auto-add for fixed length bets
+        const fixedLengthBets = ['milhar', 'milhar_e_centena', 'centena', 'dezena'];
+        const multiNumberBets = ['terno_de_grupo', 'duque_de_grupo', 'passe_seco', 'passe_vai_vem', 'duque_de_dezena', 'terno_de_dezena'];
+        
+        if (fixedLengthBets.includes(betType) && validateSingleBetNumber(betType, value)) {
+            addNumberChip(value);
+        } else if (betType === 'grupo') {
+            // For group, auto-add if it's a valid 2-digit group or a single digit.
+            // This allows typing '1' and then '0' for '10'.
+            const numValue = parseInt(value);
+            if (value.length === 2 && !isNaN(numValue) && numValue >= 1 && numValue <= 25) {
+                addNumberChip(value);
+            } else if (value.length === 1 && !isNaN(numValue) && numValue >= 1 && numValue <= 9) {
+                 // To allow single digit groups to be added quickly, but only if user pauses typing
+                 // We rely on the blur event (or space/enter) for single digits to avoid being too aggressive.
+            }
+        }
     };
 
 
