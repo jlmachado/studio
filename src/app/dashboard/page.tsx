@@ -19,12 +19,12 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { getLotteries, animalGroups, getResults } from '@/lib/data';
-import { Clock, PawPrint, Trophy, PlusCircle, Loader2 } from 'lucide-react';
+import { Clock, PawPrint, Trophy, PlusCircle, Loader2, Printer, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Result, Lottery, User } from '@/lib/types';
+import { Result, Lottery, User, Contest } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 
 export default function DashboardPage() {
@@ -52,6 +52,48 @@ export default function DashboardPage() {
         }
         fetchData();
     }, [selectedDate]);
+
+    const generateResultText = (result: Result, lottery: Lottery, contest: Contest) => {
+        let text = `*Resultado - ${lottery.name}*\n`;
+        text += `*Concurso:* ${contest.name} (${contest.time})\n`;
+        text += `*Data:* ${new Intl.DateTimeFormat('pt-BR').format(new Date(result.date))}\n`;
+        text += '---------------------------------\n';
+        result.prizes.forEach(p => {
+            text += `*${p.prize}º Prêmio:* ${p.number} (${p.group} - ${p.animal})\n`;
+        });
+        text += '---------------------------------\n';
+        text += 'Boa Sorte!';
+        return text;
+    };
+
+    const handleShareResult = (result: Result, lottery: Lottery, contest: Contest) => {
+        const text = generateResultText(result, lottery, contest);
+        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(whatsappUrl, '_blank');
+    };
+    
+    const handlePrintResult = (result: Result, lottery: Lottery, contest: Contest) => {
+        const text = generateResultText(result, lottery, contest).replace(/\*/g, '');
+        const printWindow = window.open('', '_blank');
+        printWindow?.document.write(`
+            <html>
+                <head>
+                    <title>Resultado ${lottery.name} - ${contest.name}</title>
+                    <style>
+                        body { font-family: 'Courier New', monospace; font-size: 12px; }
+                        pre { white-space: pre-wrap; word-wrap: break-word; }
+                    </style>
+                </head>
+                <body>
+                    <pre>${text}</pre>
+                </body>
+            </html>
+        `);
+        printWindow?.document.close();
+        printWindow?.focus();
+        printWindow?.print();
+        printWindow?.close();
+    };
 
   return (
     <div className="flex flex-col gap-8">
@@ -138,6 +180,20 @@ export default function DashboardPage() {
                                             </div>
                                         )}
                                         </CardContent>
+                                        {result && user?.role === 'cambista' && (
+                                            <CardFooter className="p-1 mt-auto">
+                                                <div className="flex w-full gap-1">
+                                                    <Button variant="outline" size="sm" className="flex-1" onClick={() => handlePrintResult(result, lottery, contest)}>
+                                                        <Printer className="h-3 w-3 mr-1"/>
+                                                        Imprimir
+                                                    </Button>
+                                                    <Button size="sm" className="flex-1 bg-green-600 hover:bg-green-700" onClick={() => handleShareResult(result, lottery, contest)}>
+                                                        <Share2 className="h-3 w-3 mr-1"/>
+                                                        Enviar
+                                                    </Button>
+                                                </div>
+                                            </CardFooter>
+                                        )}
                                     </Card>
                                 )
                             })}
