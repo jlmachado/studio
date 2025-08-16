@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Wallet, Landmark, SendToBack, ListTodo, History, Trophy, Loader2, UserCheck, Award, Ticket, Percent, Download, Clipboard } from "lucide-react";
 import { getUsers, getUserStats } from "@/lib/auth";
-import { getAllBets, getDischargedBets, getPrizesStats, getBetsStats, getCommissionStats } from "@/lib/data";
+import { getAllBets, getPrizesStats, getBetsStats, getCommissionStats, getDischargeUser } from "@/lib/data";
 import { Bet, User } from "@/lib/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -96,15 +96,15 @@ export default function AdminPage() {
          try {
             // Fetch stats data using optimized queries
             const statsPromise = getUserStats();
-            const dischargedPromise = getDischargedBets();
+            const dischargeUserPromise = getDischargeUser();
             const prizesPromise = getPrizesStats();
             const betsStatsPromise = getBetsStats();
             const commissionPromise = getCommissionStats();
 
 
-            const [stats, dischargedData, prizesData, betsStatsData, commissionData] = await Promise.all([
+            const [stats, dischargeUser, prizesData, betsStatsData, commissionData] = await Promise.all([
                 statsPromise, 
-                dischargedPromise, 
+                dischargeUserPromise, 
                 prizesPromise,
                 betsStatsPromise,
                 commissionPromise
@@ -113,8 +113,8 @@ export default function AdminPage() {
             setTotalClients(stats.totalClients);
             setTotalCambistas(stats.totalCambistas);
             setTotalUserBalance(stats.totalUserBalance);
-            setDischargeThreshold(dischargedData.totalAmount);
-            setTotalDischargedAmount(dischargedData.totalAmount);
+            setDischargeThreshold(dischargeUser?.balance ?? 0);
+            setTotalDischargedAmount(dischargeUser?.balance ?? 0);
             setTotalPrizesPaid(prizesData.totalPrizesPaid);
             setTotalBetsValue(betsStatsData.totalBetsValue);
             setTotalBetsCount(betsStatsData.totalBetsCount);
@@ -362,9 +362,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
-
-    
-
-    

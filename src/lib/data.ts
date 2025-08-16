@@ -1,5 +1,4 @@
 
-
 import type { Lottery, AnimalGroup, Result, Bet, Transaction, User, Contest, BetType } from './types';
 import { db } from './firebase';
 import { collection, doc, getDoc, setDoc, addDoc, getDocs, query, where, updateDoc, orderBy, limit, startAfter, documentId, getCountFromServer, deleteDoc, writeBatch, Timestamp, runTransaction } from 'firebase/firestore';
@@ -106,6 +105,17 @@ export const removeHomepageImage = async (imageUrl: string): Promise<void> => {
     await setDoc(settingsDocRef, { homepageCarouselImages: updatedImages }, { merge: true });
     invalidateSiteConfigCache();
 };
+
+
+export const getDischargeUser = async(): Promise<User | null> => {
+    const q = query(collection(db, 'users'), where('role', '==', 'discharge'), limit(1));
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) {
+        return null;
+    }
+    const userDoc = snapshot.docs[0];
+    return { id: userDoc.id, ...userDoc.data() } as User;
+}
 
 // --- Lottery Functions ---
 const lotteriesCollection = collection(db, LOTTERIES_COLLECTION);
@@ -549,9 +559,8 @@ export async function getDischargedBets(): Promise<{ bets: Bet[], totalAmount: n
     const querySnapshot = await getDocs(q);
     
     // Get the discharge user's balance, which represents the total amount at risk.
-    const dischargeUserQuery = query(collection(db, 'users'), where('role', '==', 'discharge'), limit(1));
-    const dischargeUserSnapshot = await getDocs(dischargeUserQuery);
-    const totalAmount = dischargeUserSnapshot.empty ? 0 : (dischargeUserSnapshot.docs[0].data().balance || 0);
+    const dischargeUser = await getDischargeUser();
+    const totalAmount = dischargeUser?.balance ?? 0;
 
     const bets = querySnapshot.docs.map(doc => {
         const data = doc.data() as Omit<Bet, 'id'>;
