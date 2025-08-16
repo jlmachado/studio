@@ -503,12 +503,18 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
     let totalCommissionPaid = 0;
     for (let i = 0; i < cambistaIds.length; i += 30) {
         const batchIds = cambistaIds.slice(i, i + 30);
-        const betsQuery = query(betsCollection, where('userId', 'in', batchIds), where('status', '!=', 'cancelled'));
+        // This query was causing the index error. It's too complex.
+        // const betsQuery = query(betsCollection, where('userId', 'in', batchIds), where('status', '!=', 'cancelled'));
+        // Let's simplify it and filter in code.
+        const betsQuery = query(betsCollection, where('userId', 'in', batchIds));
         const allBetsSnapshot = await getDocs(betsQuery);
 
         allBetsSnapshot.forEach(doc => {
             const bet = doc.data() as Bet;
-            totalCommissionPaid += bet.commissionAmount || 0;
+            // Filter for non-cancelled bets in code.
+            if (bet.status !== 'cancelled') {
+                totalCommissionPaid += bet.commissionAmount || 0;
+            }
         });
     }
 
