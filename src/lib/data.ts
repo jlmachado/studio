@@ -550,7 +550,7 @@ export async function getFinancialReport(userId: string, startDateString: string
         totalCommissionInPeriod += bet.commissionAmount || 0;
     });
 
-    const balance = totalBets - totalPrizes;
+    const balance = totalBets - totalPrizes - totalCommissionInPeriod;
 
     return {
         totalBets,

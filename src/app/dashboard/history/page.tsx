@@ -100,7 +100,7 @@ function FinancialReport() {
                                 <p className="text-xl font-bold text-blue-400">{report.totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                             </div>
                              <div className="p-4 bg-background/50 rounded-lg">
-                                <p className="text-sm text-muted-foreground">Balanço (Apostas - Prêmios)</p>
+                                <p className="text-sm text-muted-foreground">Balanço (Apostas - Prêmios - Comissão)</p>
                                 <p className={cn("text-xl font-bold", report.balance >= 0 ? "text-primary" : "text-destructive")}>
                                     {report.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                 </p>
