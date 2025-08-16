@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from "react";
@@ -64,7 +65,7 @@ export default function MyBetsPage() {
     }
     
     const generateBetText = (bet: Bet) => {
-        const createdAt = bet.createdAt instanceof Date ? bet.createdAt : bet.createdAt.toDate();
+        const createdAt = bet.createdAt instanceof Date ? bet.createdAt : (bet.createdAt as any).toDate();
         return `
 *BET-LOTERIA - Comprovante de Aposta*
 ---------------------------------
@@ -101,8 +102,7 @@ Boa Sorte!
     const handleCancelBet = async (betToCancel: Bet) => {
         if (!user) return;
         try {
-            const { role, commission = 0 } = user;
-            await cancelBet(betToCancel.id, betToCancel.userId, betToCancel.amount, role, commission);
+            await cancelBet(betToCancel.id, betToCancel.userId, betToCancel.amount, user.role, user.commission);
 
             const updatedUser = await updateUserBalance(user.id);
             if (updatedUser) {
@@ -170,7 +170,7 @@ Boa Sorte!
               <TableBody>
                 {bets.map((bet) => {
                     const isCancelled = bet.status === 'cancelled';
-                    const createdAt = bet.createdAt instanceof Date ? bet.createdAt : bet.createdAt.toDate();
+                    const createdAt = bet.createdAt instanceof Date ? bet.createdAt : (bet.createdAt as any).toDate();
                     const canBeCancelled = (user?.role === 'admin' || user?.role === 'cambista') && bet.status === 'active';
                     
                     return (
@@ -290,3 +290,4 @@ Boa Sorte!
     </div>
   );
 }
+

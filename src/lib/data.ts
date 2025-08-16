@@ -256,7 +256,6 @@ export async function saveBet(betsToSave: Omit<Bet, 'id' | 'createdAt' | 'pouleI
 
     try {
         await runTransaction(db, async (transaction) => {
-            // Re-read user doc inside transaction for fresh data, though we use pre-fetched data for commission %
             const freshUserSnap = await transaction.get(userRef);
             if (!freshUserSnap.exists()) {
                 throw new Error("Usuário não autenticado ou inválido.");
@@ -325,23 +324,23 @@ export async function cancelBet(betId: string, userId: string, betAmount: number
         throw new Error("Apenas apostas ativas ou descarregadas podem ser canceladas.");
     }
 
-    // Start a transaction to ensure atomicity
     const userSnap = await getDoc(userRef);
     if (!userSnap.exists()) {
         throw new Error("Usuário da aposta não encontrado.");
     }
     const user = userSnap.data() as User;
     
-    let newBalance = user.balance || 0;
-    if (userRole === 'cambista') {
-        // When a bet is cancelled, the commission is deducted from the cambista's balance
-        newBalance -= (betToCancel.commissionAmount || 0);
-    } else {
-        newBalance += betAmount;
-    }
+    await runTransaction(db, async (transaction) => {
+        let newBalance = user.balance || 0;
+        if (user.role === 'cambista') {
+            newBalance -= (betToCancel.commissionAmount || 0);
+        } else {
+            newBalance += betAmount;
+        }
 
-    await updateDoc(betRef, { status: 'cancelled' });
-    await updateDoc(userRef, { balance: newBalance });
+        transaction.update(betRef, { status: 'cancelled' });
+        transaction.update(userRef, { balance: newBalance });
+    });
 }
 
 export async function getBetsByUserId(userId: string): Promise<(Bet & { prize?: number })[]> {
@@ -527,7 +526,7 @@ export async function getCommissionStats(): Promise<{ totalCommissionPaid: numbe
  */
 export async function getFinancialReport(userId: string, startDateString: string, endDateString: string): Promise<{ totalBets: number, totalPrizes: number, totalCommission: number, balance: number }> {
     const allUserBets = await getBetsByUserId(userId);
-    
+
     const start = new Date(startDateString);
     start.setUTCHours(0, 0, 0, 0);
 
@@ -538,7 +537,7 @@ export async function getFinancialReport(userId: string, startDateString: string
         const betDate = bet.createdAt as Date; 
         return betDate >= start && betDate <= end && bet.status !== 'cancelled';
     });
-
+    
     let totalBets = 0;
     let totalPrizes = 0;
     let totalCommissionInPeriod = 0;
@@ -577,4 +576,3 @@ export async function getTransactionsByUserId(userId: string): Promise<Transacti
         } as Transaction;
     });
 }
-
