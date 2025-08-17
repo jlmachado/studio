@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Regra geral: Exige que o usuário esteja autenticado para
+    // ler ou escrever qualquer documento em qualquer coleção.
+    // Esta é uma regra de segurança fundamental.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Você pode adicionar regras mais específicas por coleção abaixo.
+    // Exemplo para a coleção 'users':
+    // match /users/{userId} {
+    //   // Permite que um usuário leia e atualize seus próprios dados.
+    //   allow read, update: if request.auth.uid == userId;
+    //   // Permite que um administrador crie usuários.
+    //   allow create: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // }
+  }
+}
